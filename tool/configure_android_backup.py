@@ -21,6 +21,9 @@ def configure_android_backup(manifest_path: Path) -> None:
     if application is None:
         raise ValueError("Android manifest has no application element.")
 
+    # Flutter's embedding check reads the literal "android:" attribute prefix.
+    # Preserve it when serialising so flutterEmbedding metadata remains visible.
+    ET.register_namespace("android", ANDROID_NAMESPACE)
     application.set(ANDROID_ALLOW_BACKUP, "false")
     tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
