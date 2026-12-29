@@ -10,7 +10,7 @@ void main() {
 
     setUp(() {
       backend = _MemorySecureKeyValueStore();
-      store = DeviceVaultKeyStore(storage: backend);
+      store = DeviceVaultKeyStore(keyValueStore: backend);
     });
 
     test('stores and restores a 32-byte master key', () async {
