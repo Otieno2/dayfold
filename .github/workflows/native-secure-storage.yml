@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -55,6 +55,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
+          disk-size: 4G
           disable-animations: true
           script: flutter test integration_test/native_secure_storage_test.dart -d emulator-5554
 
@@ -64,7 +65,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -89,7 +90,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Linux, libsecret and headless keyring dependencies
         run: |
