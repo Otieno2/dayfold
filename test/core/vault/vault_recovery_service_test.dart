@@ -17,17 +17,18 @@ void main() {
   });
 
   test('creates and restores a vault key through a JSON envelope', () async {
-    final VaultRecoveryEnvelope envelope =
-        await service.createRecoveryEnvelope(
+    final VaultRecoveryEnvelope envelope = await service.createRecoveryEnvelope(
       vaultId: vaultId,
       vaultKey: vaultKey,
       recoveryPassphrase: passphrase,
     );
 
-    final Map<String, Object?> decodedJson =
-        Map<String, Object?>.from(jsonDecode(jsonEncode(envelope.toJson())) as Map);
-    final VaultRecoveryEnvelope parsed =
-        VaultRecoveryEnvelope.fromJson(decodedJson);
+    final Map<String, Object?> decodedJson = Map<String, Object?>.from(
+      jsonDecode(jsonEncode(envelope.toJson())) as Map,
+    );
+    final VaultRecoveryEnvelope parsed = VaultRecoveryEnvelope.fromJson(
+      decodedJson,
+    );
 
     final Uint8List recovered = await service.recoverVaultKey(
       envelope: parsed,
@@ -41,8 +42,7 @@ void main() {
   });
 
   test('rejects an incorrect recovery passphrase', () async {
-    final VaultRecoveryEnvelope envelope =
-        await service.createRecoveryEnvelope(
+    final VaultRecoveryEnvelope envelope = await service.createRecoveryEnvelope(
       vaultId: vaultId,
       vaultKey: vaultKey,
       recoveryPassphrase: passphrase,
@@ -58,49 +58,48 @@ void main() {
   });
 
   test('rejects tampered ciphertext', () async {
-    final VaultRecoveryEnvelope envelope =
-        await service.createRecoveryEnvelope(
+    final VaultRecoveryEnvelope envelope = await service.createRecoveryEnvelope(
       vaultId: vaultId,
       vaultKey: vaultKey,
       recoveryPassphrase: passphrase,
     );
 
     final Map<String, Object?> tampered = envelope.toJson();
-    final List<int> cipherText =
-        base64Url.decode(base64Url.normalize(tampered['cipherText']! as String));
+    final List<int> cipherText = base64Url.decode(
+      base64Url.normalize(tampered['cipherText']! as String),
+    );
     cipherText[0] ^= 0x01;
-    tampered['cipherText'] =
-        base64Url.encode(cipherText).replaceAll('=', '');
+    tampered['cipherText'] = base64Url.encode(cipherText).replaceAll('=', '');
 
-    final VaultRecoveryEnvelope parsed =
-        VaultRecoveryEnvelope.fromJson(tampered);
+    final VaultRecoveryEnvelope parsed = VaultRecoveryEnvelope.fromJson(
+      tampered,
+    );
 
     await expectLater(
-      service.recoverVaultKey(
-        envelope: parsed,
-        recoveryPassphrase: passphrase,
-      ),
+      service.recoverVaultKey(envelope: parsed, recoveryPassphrase: passphrase),
       throwsA(anything),
     );
   });
 
-  test('rejects untrusted or unsupported KDF parameters before derivation',
-      () async {
-    final VaultRecoveryEnvelope envelope =
-        await service.createRecoveryEnvelope(
-      vaultId: vaultId,
-      vaultKey: vaultKey,
-      recoveryPassphrase: passphrase,
-    );
+  test(
+    'rejects untrusted or unsupported KDF parameters before derivation',
+    () async {
+      final VaultRecoveryEnvelope envelope = await service
+          .createRecoveryEnvelope(
+            vaultId: vaultId,
+            vaultKey: vaultKey,
+            recoveryPassphrase: passphrase,
+          );
 
-    final Map<String, Object?> tampered = envelope.toJson()
-      ..['kdfMemoryKiB'] = 1024;
+      final Map<String, Object?> tampered = envelope.toJson()
+        ..['kdfMemoryKiB'] = 1024;
 
-    expect(
-      () => VaultRecoveryEnvelope.fromJson(tampered),
-      throwsFormatException,
-    );
-  });
+      expect(
+        () => VaultRecoveryEnvelope.fromJson(tampered),
+        throwsFormatException,
+      );
+    },
+  );
 
   test('derives independent keys for distinct purposes', () async {
     final Uint8List databaseKey = await service.derivePurposeKey(
@@ -120,8 +119,7 @@ void main() {
   });
 
   test('binds recovery to the original vault identifier', () async {
-    final VaultRecoveryEnvelope envelope =
-        await service.createRecoveryEnvelope(
+    final VaultRecoveryEnvelope envelope = await service.createRecoveryEnvelope(
       vaultId: vaultId,
       vaultKey: vaultKey,
       recoveryPassphrase: passphrase,
@@ -130,8 +128,9 @@ void main() {
     final Map<String, Object?> wrongVaultJson = envelope.toJson()
       ..['vaultId'] = 'another_vault';
 
-    final VaultRecoveryEnvelope wrongVault =
-        VaultRecoveryEnvelope.fromJson(wrongVaultJson);
+    final VaultRecoveryEnvelope wrongVault = VaultRecoveryEnvelope.fromJson(
+      wrongVaultJson,
+    );
 
     await expectLater(
       service.recoverVaultKey(

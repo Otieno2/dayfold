@@ -14,8 +14,9 @@ class TodayScreen extends StatelessWidget {
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool wideLayout = constraints.maxWidth >= 760;
-            final double horizontalPadding =
-                constraints.maxWidth >= 1100 ? 56 : 24;
+            final double horizontalPadding = constraints.maxWidth >= 1100
+                ? 56
+                : 24;
 
             return Row(
               children: <Widget>[
@@ -51,9 +52,7 @@ class TodayScreen extends StatelessWidget {
                                 const SizedBox(height: 10),
                                 Text(
                                   'Your journal starts with a space that is yours.',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
+                                  style: Theme.of(context).textTheme.bodyLarge
                                       ?.copyWith(
                                         color: colors.onSurfaceVariant,
                                         height: 1.5,
@@ -81,13 +80,27 @@ class TodayScreen extends StatelessWidget {
 
   String _formatDate(DateTime date) {
     const List<String> weekdays = <String>[
-      'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-      'Friday', 'Saturday', 'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
     const List<String> months = <String>[
-      'January', 'February', 'March', 'April',
-      'May', 'June', 'July', 'August',
-      'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
 
     return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}';
@@ -116,9 +129,9 @@ class _Header extends StatelessWidget {
           child: Text(
             'D.',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: colors.onPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
+              color: colors.onPrimary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         const SizedBox(width: 13),
@@ -128,15 +141,13 @@ class _Header extends StatelessWidget {
             children: <Widget>[
               Text(
                 'Dayfold',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
                 dateLabel,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
           ),
@@ -172,18 +183,15 @@ class _FoundationNotice extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     'A new page, soon.',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 7),
                   Text(
                     'The application shell is in place. The encrypted local vault '
                     'and writing experience are the next engineering milestones.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          height: 1.5,
-                        ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: colors.onSurfaceVariant, height: 1.5),
                   ),
                 ],
               ),
@@ -216,18 +224,16 @@ class _PrincipleCard extends StatelessWidget {
           Text(
             'Your thoughts belong to you.',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: colors.onPrimaryContainer,
-                  fontWeight: FontWeight.w600,
-                ),
+              color: colors.onPrimaryContainer,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'Dayfold is being built around privacy, local ownership and the '
             'freedom to choose where your journal is backed up.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.onPrimaryContainer,
-                  height: 1.5,
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: colors.onPrimaryContainer, height: 1.5),
           ),
         ],
       ),
@@ -253,9 +259,8 @@ class _DesktopRail extends StatelessWidget {
         children: <Widget>[
           Text(
             'D.  Dayfold',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 36),
           Container(
@@ -281,10 +286,8 @@ class _DesktopRail extends StatelessWidget {
           const Spacer(),
           Text(
             'LOCAL-FIRST JOURNAL',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  letterSpacing: 1.1,
-                ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: colors.onSurfaceVariant, letterSpacing: 1.1),
           ),
         ],
       ),

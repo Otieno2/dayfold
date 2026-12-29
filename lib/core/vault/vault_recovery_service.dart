@@ -36,18 +36,18 @@ final class VaultRecoveryEnvelope {
   final List<int> mac;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'formatVersion': currentFormatVersion,
-        'vaultId': vaultId,
-        'kdf': supportedKdf,
-        'kdfMemoryKiB': memoryKiB,
-        'kdfIterations': iterations,
-        'kdfParallelism': parallelism,
-        'cipher': supportedCipher,
-        'salt': _encode(salt),
-        'nonce': _encode(nonce),
-        'cipherText': _encode(cipherText),
-        'mac': _encode(mac),
-      };
+    'formatVersion': currentFormatVersion,
+    'vaultId': vaultId,
+    'kdf': supportedKdf,
+    'kdfMemoryKiB': memoryKiB,
+    'kdfIterations': iterations,
+    'kdfParallelism': parallelism,
+    'cipher': supportedCipher,
+    'salt': _encode(salt),
+    'nonce': _encode(nonce),
+    'cipherText': _encode(cipherText),
+    'mac': _encode(mac),
+  };
 
   /// Parses an untrusted envelope and rejects unknown algorithms or KDF costs.
   ///
@@ -113,8 +113,7 @@ final class VaultRecoveryEnvelope {
     required String field,
     required int expectedLength,
   }) {
-    if (raw is! String ||
-        !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(raw)) {
+    if (raw is! String || !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(raw)) {
       throw FormatException('Invalid $field encoding.');
     }
 
@@ -139,7 +138,7 @@ final class VaultRecoveryEnvelope {
 /// passphrase is never stored in this class or in the returned envelope.
 final class VaultRecoveryService {
   VaultRecoveryService({Xchacha20? cipher})
-      : _cipher = cipher ?? Xchacha20.poly1305Aead();
+    : _cipher = cipher ?? Xchacha20.poly1305Aead();
 
   static const int _masterKeyLength = VaultRecoveryEnvelope.keyLength;
   static const int _minimumPassphraseRunes = 12;
@@ -153,8 +152,21 @@ final class VaultRecoveryService {
   };
 
   static const List<int> _hkdfSalt = <int>[
-    0x44, 0x61, 0x79, 0x66, 0x6f, 0x6c, 0x64, 0x2d,
-    0x48, 0x4b, 0x44, 0x46, 0x2d, 0x76, 0x31,
+    0x44,
+    0x61,
+    0x79,
+    0x66,
+    0x6f,
+    0x6c,
+    0x64,
+    0x2d,
+    0x48,
+    0x4b,
+    0x44,
+    0x46,
+    0x2d,
+    0x76,
+    0x31,
   ];
 
   final Xchacha20 _cipher;
@@ -248,10 +260,7 @@ final class VaultRecoveryService {
       throw ArgumentError.value(purpose, 'purpose', 'Unsupported key purpose.');
     }
 
-    final Hkdf hkdf = Hkdf(
-      hmac: Hmac.sha256(),
-      outputLength: _masterKeyLength,
-    );
+    final Hkdf hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: _masterKeyLength);
     final SecretKey derivedKey = await hkdf.deriveKey(
       secretKey: SecretKey(vaultKey),
       nonce: _hkdfSalt,
@@ -284,7 +293,11 @@ final class VaultRecoveryService {
 
   static void _validateVaultId(String vaultId) {
     if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(vaultId)) {
-      throw ArgumentError.value(vaultId, 'vaultId', 'Invalid vault identifier.');
+      throw ArgumentError.value(
+        vaultId,
+        'vaultId',
+        'Invalid vault identifier.',
+      );
     }
   }
 
@@ -315,6 +328,10 @@ final class VaultRecoveryService {
 
   static List<int> _secureRandomBytes(int length) {
     final math.Random random = math.Random.secure();
-    return List<int>.generate(length, (_) => random.nextInt(256), growable: false);
+    return List<int>.generate(
+      length,
+      (_) => random.nextInt(256),
+      growable: false,
+    );
   }
 }
