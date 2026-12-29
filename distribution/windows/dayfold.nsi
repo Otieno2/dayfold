@@ -11,9 +11,12 @@ Unicode True
 !ifndef REDIST_PATH
   !define REDIST_PATH "..\..\dist\vc_redist.x64.exe"
 !endif
+!ifndef OUTPUT_FILE
+  !define OUTPUT_FILE "..\..\dist\Dayfold-Setup-${APP_VERSION}.exe"
+!endif
 
 Name "Dayfold"
-OutFile "dist\Dayfold-Setup-${APP_VERSION}.exe"
+OutFile "${OUTPUT_FILE}"
 InstallDir "$PROGRAMFILES64\Dayfold"
 InstallDirRegKey HKLM "Software\Dayfold" "InstallDir"
 RequestExecutionLevel admin

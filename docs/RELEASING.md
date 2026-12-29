@@ -39,7 +39,7 @@ git tag -a v0.1.0 -m "Dayfold 0.1.0"
 git push origin v0.1.0
 ```
 
-Pushing a `v*` tag runs the same validation and packaging jobs. If every required job succeeds and all expected files are present, the workflow creates a **draft GitHub Release** and attaches the APK, AAB, Windows installer, Windows portable archive, DEB and Linux portable archive.
+Pushing a `v*` tag runs the same validation and packaging jobs. Android files are staged at the release root so the verifier can locate them alongside Linux and Windows packages. If every required job succeeds and all expected files are present, the workflow creates a **draft GitHub Release** and attaches the APK, AAB, Windows installer, Windows portable archive, DEB, Linux portable archive and a `SHA256SUMS` file.
 
 A maintainer must review the release notes, artifacts, checksums and installation results before publishing the draft.
 

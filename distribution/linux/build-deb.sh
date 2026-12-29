@@ -58,6 +58,8 @@ StartupNotify=true
 EOF
 
 mkdir -p "$OUTPUT_DIR"
+# mktemp creates the package root as 0700; installed package root must be traversable.
+chmod 0755 "$PACKAGE_ROOT"
 dpkg-deb --build --root-owner-group "$PACKAGE_ROOT" "$OUTPUT_DIR/dayfold_${VERSION}_amd64.deb"
 dpkg-deb --info "$OUTPUT_DIR/dayfold_${VERSION}_amd64.deb"
 

@@ -42,6 +42,14 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Upload resolved dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayfold-pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Generate Drift code
         run: dart run build_runner build
 
@@ -80,13 +88,17 @@ jobs:
           flutter build apk --release
           flutter build appbundle --release
 
+      - name: Stage Android release files
+        run: |
+          mkdir -p dist/android
+          cp build/app/outputs/flutter-apk/app-release.apk dist/android/app-release.apk
+          cp build/app/outputs/bundle/release/app-release.aab dist/android/app-release.aab
+
       - name: Upload Android release files
         uses: actions/upload-artifact@v4
         with:
           name: dayfold-android-release
-          path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/bundle/release/app-release.aab
+          path: dist/android/*
           if-no-files-found: error
           retention-days: 30
 
@@ -183,7 +195,8 @@ jobs:
           if (-not (Test-Path $compiler)) { throw "NSIS compiler was not found at $compiler." }
           $payloadPath = (Resolve-Path $payload).Path
           $redistPath = (Resolve-Path "dist/vc_redist.x64.exe").Path
-          $arguments = @("/DAPP_VERSION=$version", "/DPAYLOAD_DIR=$payloadPath", "/DREDIST_PATH=$redistPath", "distribution/windows/dayfold.nsi")
+          $installerPath = Join-Path (Resolve-Path "dist").Path "Dayfold-Setup-$version.exe"
+          $arguments = @("/DAPP_VERSION=$version", "/DPAYLOAD_DIR=$payloadPath", "/DREDIST_PATH=$redistPath", "/DOUTPUT_FILE=$installerPath", "distribution/windows/dayfold.nsi")
           & $compiler @arguments
           if ($LASTEXITCODE -ne 0) { throw "NSIS installer build failed with exit code $LASTEXITCODE." }
 
@@ -213,6 +226,7 @@ jobs:
       - name: Download all platform release files
         uses: actions/download-artifact@v4
         with:
+          pattern: dayfold-*-release
           path: release-assets
           merge-multiple: true
 
@@ -228,6 +242,7 @@ jobs:
           test -n "$(find release-assets -maxdepth 1 -type f -name '*portable.zip' -print -quit)"
           echo "All expected Android, Windows and Linux release files are present."
           find release-assets -maxdepth 1 -type f -printf '%f (%s bytes)\\n' | sort
+          sha256sum release-assets/* | sort -k2 > release-assets/SHA256SUMS
 
       - name: Create draft GitHub Release
         uses: softprops/action-gh-release@v2
