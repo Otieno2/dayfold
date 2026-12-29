@@ -1,4 +1,4 @@
-name: Temporary Dart format diagnostic
+name: Temporary Dart format and lockfile repair
 
 on:
   pull_request:
@@ -7,15 +7,17 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  format-diagnostic:
-    name: Produce formatter output for the repair PR
+  format-lock-test:
+    name: Format, lock dependencies, analyze and test
     runs-on: ubuntu-latest
     steps:
-      - name: Check out pull request merge commit
+      - name: Check out pull request head
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -24,28 +26,34 @@ jobs:
           flutter-version: '3.50.4'
           cache: true
 
-      - name: Resolve dependencies
+      - name: Resolve and lock dependencies
         run: flutter pub get
 
       - name: Generate Drift code
         run: dart run build_runner build
 
-      - name: Apply repository Dart formatter
+      - name: Apply pinned Dart formatting
         run: dart format lib test
 
-      - name: Show exact formatter changes
-        run: git diff -- lib test
+      - name: Commit formatter output and dependency lockfile
+        env:
+          GH_HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git add pubspec.lock lib test
+          if git diff --cached --quiet; then
+            echo "No formatter or lockfile changes are required."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: format Dart sources and lock dependencies"
+            git push origin "HEAD:${GH_HEAD_REF}"
+          fi
 
-      - name: Upload formatted source files
-        uses: actions/upload-artifact@v4
-        with:
-          name: dayfold-formatted-sources
-          path: |
-            lib/core/database/dayfold_database.dart
-            lib/core/vault/vault_recovery_service.dart
-            lib/features/today/presentation/today_screen.dart
-            test/core/database/dayfold_database_test.dart
-            test/core/vault/vault_recovery_service_test.dart
-            test/widget_test.dart
-          if-no-files-found: error
-          retention-days: 7
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
