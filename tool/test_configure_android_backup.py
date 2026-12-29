@@ -32,6 +32,7 @@ class ConfigureAndroidBackupTests(unittest.TestCase):
             self.assertIsNotNone(application)
             assert application is not None
             self.assertEqual(application.get(ANDROID_ALLOW_BACKUP), "false")
+            self.assertIn('android:allowBackup="false"', manifest.read_text(encoding="utf-8"))
             self.assertEqual(
                 application.get("{http://schemas.android.com/apk/res/android}label"),
                 "Dayfold",
