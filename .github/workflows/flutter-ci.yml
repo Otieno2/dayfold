@@ -1,6 +1,7 @@
 name: Flutter CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -56,6 +57,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Android, Windows and Linux runner projects
+        run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
+
       - name: Build release APK
         run: |
           flutter pub get
@@ -86,6 +90,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate Android, Windows and Linux runner projects
+        run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
+
       - name: Build Linux release bundle
         run: |
           flutter pub get
@@ -110,6 +117,9 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      - name: Generate Android, Windows and Linux runner projects
+        run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
 
       - name: Build Windows release bundle
         run: |
