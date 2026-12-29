@@ -21,7 +21,7 @@ Dayfold is a private, local-first personal journal for Android, Windows and Linu
 
 ## Current status
 
-The project is in **Phase 0: technical foundation**. The Flutter shell, encrypted database proof, recovery-envelope primitive and device-key storage adapter are under development. User-facing vault lifecycle, journal persistence and cloud providers are not yet implemented. Do not use this prototype for real private journal data.
+The project is in **Phase 0: technical foundation**. The Flutter shell, encrypted database proof, recovery-envelope primitive, device-key storage adapter and vault session coordinator are under development. User-facing onboarding, journal persistence and cloud providers are not yet implemented. Do not use this prototype for real private journal data.
 
 ## Engineering principles
 
