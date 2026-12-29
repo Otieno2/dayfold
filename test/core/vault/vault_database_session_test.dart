@@ -48,138 +48,144 @@ void main() {
     }
   });
 
-  test('opens, closes and reopens the encrypted database from device key',
-      () async {
-    final envelope = await vaultSession.createVault(
-      vaultId: vaultId,
-      recoveryPassphrase: passphrase,
-    );
+  test(
+    'opens, closes and reopens the encrypted database from device key',
+    () async {
+      final envelope = await vaultSession.createVault(
+        vaultId: vaultId,
+        recoveryPassphrase: passphrase,
+      );
 
-    // The recovery envelope remains available to the caller before the
-    // database is opened; the caller is responsible for saving it safely.
-    expect(envelope.vaultId, vaultId);
-    await databaseSession.openForActiveVault();
-    expect(databaseSession.isOpen, isTrue);
+      // The recovery envelope remains available to the caller before the
+      // database is opened; the caller is responsible for saving it safely.
+      expect(envelope.vaultId, vaultId);
+      await databaseSession.openForActiveVault();
+      expect(databaseSession.isOpen, isTrue);
 
-    await databaseSession.database
-        .into(databaseSession.database.journalEntries)
-        .insert(
-          JournalEntriesCompanion.insert(
-            id: 'session-entry-001',
-            encryptedPayload: Uint8List.fromList(<int>[0x31, 0x32, 0x33]),
-            createdAt: DateTime.utc(2026, 12, 30),
-            updatedAt: DateTime.utc(2026, 12, 30),
-          ),
-        );
+      await databaseSession.database
+          .into(databaseSession.database.journalEntries)
+          .insert(
+            JournalEntriesCompanion.insert(
+              id: 'session-entry-001',
+              encryptedPayload: Uint8List.fromList(<int>[0x31, 0x32, 0x33]),
+              createdAt: DateTime.utc(2026, 12, 30),
+              updatedAt: DateTime.utc(2026, 12, 30),
+            ),
+          );
 
-    final firstRead = await databaseSession.database
-        .select(databaseSession.database.journalEntries)
-        .get();
-    expect(firstRead, hasLength(1));
-    expect(firstRead.single.id, 'session-entry-001');
+      final firstRead = await databaseSession.database
+          .select(databaseSession.database.journalEntries)
+          .get();
+      expect(firstRead, hasLength(1));
+      expect(firstRead.single.id, 'session-entry-001');
 
-    await databaseSession.lock();
-    expect(databaseSession.isOpen, isFalse);
-    expect(vaultSession.isUnlocked, isFalse);
-    expect(vaultSession.activeVaultId, isNull);
-    expect(() => databaseSession.database, throwsStateError);
+      await databaseSession.lock();
+      expect(databaseSession.isOpen, isFalse);
+      expect(vaultSession.isUnlocked, isFalse);
+      expect(vaultSession.activeVaultId, isNull);
+      expect(() => databaseSession.database, throwsStateError);
 
-    expect(
-      await databaseSession.unlockWithDeviceKey(vaultId: vaultId),
-      isTrue,
-    );
-    expect(databaseSession.isOpen, isTrue);
-    expect(vaultSession.isUnlocked, isTrue);
+      expect(
+        await databaseSession.unlockWithDeviceKey(vaultId: vaultId),
+        isTrue,
+      );
+      expect(databaseSession.isOpen, isTrue);
+      expect(vaultSession.isUnlocked, isTrue);
 
-    final secondRead = await databaseSession.database
-        .select(databaseSession.database.journalEntries)
-        .get();
-    expect(secondRead, hasLength(1));
-    expect(secondRead.single.id, 'session-entry-001');
+      final secondRead = await databaseSession.database
+          .select(databaseSession.database.journalEntries)
+          .get();
+      expect(secondRead, hasLength(1));
+      expect(secondRead.single.id, 'session-entry-001');
 
-    await databaseSession.lock();
-  });
+      await databaseSession.lock();
+    },
+  );
 
-  test('opens the existing database after recovery on a clean installation',
-      () async {
-    final envelope = await vaultSession.createVault(
-      vaultId: vaultId,
-      recoveryPassphrase: passphrase,
-    );
-    await databaseSession.openForActiveVault();
+  test(
+    'opens the existing database after recovery on a clean installation',
+    () async {
+      final envelope = await vaultSession.createVault(
+        vaultId: vaultId,
+        recoveryPassphrase: passphrase,
+      );
+      await databaseSession.openForActiveVault();
 
-    await databaseSession.database
-        .into(databaseSession.database.journalEntries)
-        .insert(
-          JournalEntriesCompanion.insert(
-            id: 'session-entry-recovery',
-            encryptedPayload: Uint8List.fromList(<int>[0x41, 0x42, 0x43]),
-            createdAt: DateTime.utc(2026, 12, 30),
-            updatedAt: DateTime.utc(2026, 12, 30),
-          ),
-        );
-    await databaseSession.lock();
+      await databaseSession.database
+          .into(databaseSession.database.journalEntries)
+          .insert(
+            JournalEntriesCompanion.insert(
+              id: 'session-entry-recovery',
+              encryptedPayload: Uint8List.fromList(<int>[0x41, 0x42, 0x43]),
+              createdAt: DateTime.utc(2026, 12, 30),
+              updatedAt: DateTime.utc(2026, 12, 30),
+            ),
+          );
+      await databaseSession.lock();
 
-    final freshBackend = _MemorySecureKeyValueStore();
-    final freshSessionManager = VaultSessionManager(
-      recoveryService: recoveryService,
-      deviceKeyStore: DeviceVaultKeyStore(keyValueStore: freshBackend),
-    );
-    final freshDatabaseSession = VaultDatabaseSession(
-      databaseFile: databaseFile,
-      vaultSession: freshSessionManager,
-    );
+      final freshBackend = _MemorySecureKeyValueStore();
+      final freshSessionManager = VaultSessionManager(
+        recoveryService: recoveryService,
+        deviceKeyStore: DeviceVaultKeyStore(keyValueStore: freshBackend),
+      );
+      final freshDatabaseSession = VaultDatabaseSession(
+        databaseFile: databaseFile,
+        vaultSession: freshSessionManager,
+      );
 
-    await freshDatabaseSession.unlockWithRecovery(
-      envelope: VaultRecoveryEnvelope.fromJson(envelope.toJson()),
-      recoveryPassphrase: passphrase,
-    );
+      await freshDatabaseSession.unlockWithRecovery(
+        envelope: VaultRecoveryEnvelope.fromJson(envelope.toJson()),
+        recoveryPassphrase: passphrase,
+      );
 
-    final restoredRows = await freshDatabaseSession.database
-        .select(freshDatabaseSession.database.journalEntries)
-        .get();
-    expect(restoredRows, hasLength(1));
-    expect(restoredRows.single.id, 'session-entry-recovery');
-    expect(freshSessionManager.isUnlocked, isTrue);
+      final restoredRows = await freshDatabaseSession.database
+          .select(freshDatabaseSession.database.journalEntries)
+          .get();
+      expect(restoredRows, hasLength(1));
+      expect(restoredRows.single.id, 'session-entry-recovery');
+      expect(freshSessionManager.isUnlocked, isTrue);
 
-    await freshDatabaseSession.lock();
-  });
+      await freshDatabaseSession.lock();
+    },
+  );
 
-  test('fails closed and locks the vault when the database key is wrong',
-      () async {
-    final String unrelatedDatabaseKey = base64Url
-        .encode(List<int>.filled(32, 0x6a))
-        .replaceAll('=', '');
-    final DayfoldDatabase unrelatedDatabase = DayfoldDatabase(
-      file: databaseFile,
-      databaseKey: unrelatedDatabaseKey,
-    );
-    await unrelatedDatabase
-        .into(unrelatedDatabase.journalEntries)
-        .insert(
-          JournalEntriesCompanion.insert(
-            id: 'unrelated-entry',
-            encryptedPayload: Uint8List.fromList(<int>[1, 2, 3]),
-            createdAt: DateTime.utc(2026, 12, 30),
-            updatedAt: DateTime.utc(2026, 12, 30),
-          ),
-        );
-    await unrelatedDatabase.close();
+  test(
+    'fails closed and locks the vault when the database key is wrong',
+    () async {
+      final String unrelatedDatabaseKey = base64Url
+          .encode(List<int>.filled(32, 0x6a))
+          .replaceAll('=', '');
+      final DayfoldDatabase unrelatedDatabase = DayfoldDatabase(
+        file: databaseFile,
+        databaseKey: unrelatedDatabaseKey,
+      );
+      await unrelatedDatabase
+          .into(unrelatedDatabase.journalEntries)
+          .insert(
+            JournalEntriesCompanion.insert(
+              id: 'unrelated-entry',
+              encryptedPayload: Uint8List.fromList(<int>[1, 2, 3]),
+              createdAt: DateTime.utc(2026, 12, 30),
+              updatedAt: DateTime.utc(2026, 12, 30),
+            ),
+          );
+      await unrelatedDatabase.close();
 
-    await vaultSession.createVault(
-      vaultId: vaultId,
-      recoveryPassphrase: passphrase,
-    );
+      await vaultSession.createVault(
+        vaultId: vaultId,
+        recoveryPassphrase: passphrase,
+      );
 
-    await expectLater(
-      databaseSession.openForActiveVault(),
-      throwsA(anything),
-    );
+      await expectLater(
+        databaseSession.openForActiveVault(),
+        throwsA(anything),
+      );
 
-    expect(databaseSession.isOpen, isFalse);
-    expect(vaultSession.isUnlocked, isFalse);
-    expect(vaultSession.activeVaultId, isNull);
-  });
+      expect(databaseSession.isOpen, isFalse);
+      expect(vaultSession.isUnlocked, isFalse);
+      expect(vaultSession.activeVaultId, isNull);
+    },
+  );
 
   test('does not open a session when the device key is absent', () async {
     expect(

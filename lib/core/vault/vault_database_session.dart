@@ -6,8 +6,10 @@ import '../database/dayfold_database.dart';
 import 'vault_recovery_service.dart';
 import 'vault_session_manager.dart';
 
-typedef DayfoldDatabaseFactory =
-    DayfoldDatabase Function({required File file, required String databaseKey});
+typedef DayfoldDatabaseFactory = DayfoldDatabase Function({
+  required File file,
+  required String databaseKey,
+});
 
 /// Owns the ordering between a vault session and its encrypted local database.
 ///
@@ -19,11 +21,7 @@ final class VaultDatabaseSession {
     required File databaseFile,
     required VaultSessionManager vaultSession,
     DayfoldDatabaseFactory? databaseFactory,
-  }) : this._(
-         databaseFile,
-         vaultSession,
-         databaseFactory ?? _createDatabase,
-       );
+  }) : this._(databaseFile, vaultSession, databaseFactory ?? _createDatabase);
 
   VaultDatabaseSession._(
     this._databaseFile,
@@ -119,21 +117,18 @@ final class VaultDatabaseSession {
   /// finally block. The close error is propagated so the application can
   /// report that the storage shutdown was not clean.
   Future<void> lock() {
-    return _runExclusive<void>(
-      () async {
-        final DayfoldDatabase? current = _database;
-        _database = null;
+    return _runExclusive<void>(() async {
+      final DayfoldDatabase? current = _database;
+      _database = null;
 
-        try {
-          await current?.close();
-        } finally {
-          if (_vaultSession.isUnlocked) {
-            _vaultSession.lock();
-          }
+      try {
+        await current?.close();
+      } finally {
+        if (_vaultSession.isUnlocked) {
+          _vaultSession.lock();
         }
-      },
-      allowOpenDatabase: true,
-    );
+      }
+    }, allowOpenDatabase: true);
   }
 
   Future<void> _openDatabase() async {
@@ -183,7 +178,9 @@ final class VaultDatabaseSession {
     bool allowOpenDatabase = false,
   }) async {
     if (_operationRunning) {
-      throw StateError('Another database-session operation is already running.');
+      throw StateError(
+        'Another database-session operation is already running.',
+      );
     }
     if (isOpen && !allowOpenDatabase) {
       throw StateError(
