@@ -41,16 +41,18 @@ The project is in **Phase 0: technical foundation**. The first repository milest
 
 ## Development
 
-The project uses Flutter and Dart. Install the Flutter SDK that matches the version policy in the project specification, then run:
+The project uses Flutter and Dart. Install the Flutter SDK that matches the version policy in the project specification. This initial source-only scaffold does not yet commit generated native runner projects. Generate them once from the repository root, using the provisional Android application identifier `io.github.otieno2.dayfold`:
 
 ```bash
+flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
 flutter doctor
 flutter pub get
+dart run build_runner build --delete-conflicting-outputs
 flutter analyze
 flutter test
 ```
 
-To generate platform folders if starting from a source-only checkout, use Flutter's platform creation workflow only after reviewing the existing repository layout. Do not overwrite tracked platform configuration.
+The application identifier is provisional and must be confirmed before the first public release. Review and commit the generated `android/`, `linux/` and `windows/` directories after generation. Do not use `--overwrite` on an established project.
 
 Platform builds:
 
