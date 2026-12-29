@@ -53,7 +53,7 @@ QueryExecutor _openEncryptedExecutor(File file, String databaseKey) {
       // Select the cipher explicitly so the on-disk format does not depend
       // on SQLite3MultipleCiphers changing its build-time default.
       database.execute("PRAGMA cipher = 'chacha20'");
-      final List<Row> cipherRows = database.select('PRAGMA cipher');
+      final cipherRows = database.select('PRAGMA cipher');
       final Object? selectedCipher = cipherRows.isEmpty
           ? null
           : cipherRows.first.values.first;
