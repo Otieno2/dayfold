@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -44,7 +44,7 @@ jobs:
         run: flutter pub get
 
       - name: Upload resolved dependency lockfile
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dayfold-pubspec-lock
           path: pubspec.lock
@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -103,7 +103,7 @@ jobs:
           cp build/app/outputs/bundle/release/app-release.aab dist/android/app-release.aab
 
       - name: Upload Android release files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dayfold-android-release
           path: dist/android/*
@@ -115,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Linux build dependencies
         run: |
@@ -144,7 +144,7 @@ jobs:
           bash distribution/linux/build-deb.sh build/linux/x64/release/bundle dist
 
       - name: Upload Linux release files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dayfold-linux-release
           path: |
@@ -158,7 +158,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -211,7 +211,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "NSIS installer build failed with exit code $LASTEXITCODE." }
 
       - name: Upload Windows release files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dayfold-windows-release
           path: |
@@ -234,7 +234,7 @@ jobs:
       contents: write
     steps:
       - name: Download all platform release files
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: dayfold-*-release
           path: release-assets
@@ -255,7 +255,7 @@ jobs:
           sha256sum release-assets/* | sort -k2 > release-assets/SHA256SUMS
 
       - name: Create draft GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
