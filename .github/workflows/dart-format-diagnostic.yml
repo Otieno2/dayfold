@@ -1,0 +1,51 @@
+name: Temporary Dart format diagnostic
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  format-diagnostic:
+    name: Produce formatter output for the repair PR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request merge commit
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate Drift code
+        run: dart run build_runner build
+
+      - name: Apply repository Dart formatter
+        run: dart format lib test
+
+      - name: Show exact formatter changes
+        run: git diff -- lib test
+
+      - name: Upload formatted source files
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayfold-formatted-sources
+          path: |
+            lib/core/database/dayfold_database.dart
+            lib/core/vault/vault_recovery_service.dart
+            lib/features/today/presentation/today_screen.dart
+            test/core/database/dayfold_database_test.dart
+            test/core/vault/vault_recovery_service_test.dart
+            test/widget_test.dart
+          if-no-files-found: error
+          retention-days: 7
