@@ -29,10 +29,8 @@ class JournalEntries extends Table {
 
 @DriftDatabase(tables: <Type>[JournalEntries])
 final class DayfoldDatabase extends _$DayfoldDatabase {
-  DayfoldDatabase({
-    required File file,
-    required String databaseKey,
-  }) : super(_openEncryptedExecutor(file, databaseKey));
+  DayfoldDatabase({required File file, required String databaseKey})
+    : super(_openEncryptedExecutor(file, databaseKey));
 
   @override
   int get schemaVersion => 1;
@@ -56,8 +54,9 @@ QueryExecutor _openEncryptedExecutor(File file, String databaseKey) {
       // on SQLite3MultipleCiphers changing its build-time default.
       database.execute("PRAGMA cipher = 'chacha20'");
       final List<Row> cipherRows = database.select('PRAGMA cipher');
-      final Object? selectedCipher =
-          cipherRows.isEmpty ? null : cipherRows.first.values.first;
+      final Object? selectedCipher = cipherRows.isEmpty
+          ? null
+          : cipherRows.first.values.first;
       if (selectedCipher != 'chacha20') {
         throw UnsupportedError(
           'Dayfold requires the SQLite3MultipleCiphers chacha20 cipher. '

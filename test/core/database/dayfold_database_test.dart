@@ -10,9 +10,9 @@ void main() {
   late File databaseFile;
 
   // Fixed test-only key. Production keys must come from the vault key manager.
-  final String databaseKey =
-      base64Url.encode(List<int>.generate(32, (int index) => index + 1))
-          .replaceAll('=', '');
+  final String databaseKey = base64Url
+      .encode(List<int>.generate(32, (int index) => index + 1))
+      .replaceAll('=', '');
 
   setUp(() async {
     tempDirectory = await Directory.systemTemp.createTemp('dayfold-db-test-');
@@ -28,14 +28,18 @@ void main() {
   test('persists encrypted payloads across close and reopen', () async {
     final DateTime createdAt = DateTime.utc(2026, 12, 29, 12);
     const String plaintextSentinel = 'DAYFOLD_PRIVATE_DATABASE_SENTINEL_6e7a9c';
-    final Uint8List payload = Uint8List.fromList(utf8.encode(plaintextSentinel));
+    final Uint8List payload = Uint8List.fromList(
+      utf8.encode(plaintextSentinel),
+    );
 
     final DayfoldDatabase first = DayfoldDatabase(
       file: databaseFile,
       databaseKey: databaseKey,
     );
 
-    await first.into(first.journalEntries).insert(
+    await first
+        .into(first.journalEntries)
+        .insert(
           JournalEntriesCompanion.insert(
             id: 'entry-test-001',
             encryptedPayload: payload,
@@ -91,7 +95,9 @@ void main() {
       file: databaseFile,
       databaseKey: databaseKey,
     );
-    await first.into(first.journalEntries).insert(
+    await first
+        .into(first.journalEntries)
+        .insert(
           JournalEntriesCompanion.insert(
             id: 'entry-test-002',
             encryptedPayload: Uint8List.fromList(<int>[1, 2, 3]),
@@ -101,8 +107,9 @@ void main() {
         );
     await first.close();
 
-    final String wrongKey =
-        base64Url.encode(List<int>.filled(32, 0x7f)).replaceAll('=', '');
+    final String wrongKey = base64Url
+        .encode(List<int>.filled(32, 0x7f))
+        .replaceAll('=', '');
     final DayfoldDatabase wrongKeyDatabase = DayfoldDatabase(
       file: databaseFile,
       databaseKey: wrongKey,
