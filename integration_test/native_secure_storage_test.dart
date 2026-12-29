@@ -51,8 +51,12 @@ void main() {
         expect(firstRestored, orderedEquals(firstMasterKey));
         expect(secondRestored, orderedEquals(secondMasterKey));
 
-        firstRestored?.fillRange(0, firstRestored.length, 0);
-        secondRestored?.fillRange(0, secondRestored.length, 0);
+        if (firstRestored != null) {
+          firstRestored.fillRange(0, firstRestored.length, 0);
+        }
+        if (secondRestored != null) {
+          secondRestored.fillRange(0, secondRestored.length, 0);
+        }
 
         await reader.deleteMasterKey(vaultId: firstVaultId);
 
