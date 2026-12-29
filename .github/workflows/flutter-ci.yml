@@ -5,10 +5,15 @@ on:
   push:
     branches:
       - main
-      - "phase-0/**"
   pull_request:
     branches:
       - main
+
+# Pull-request updates replace older validation runs for the same PR.
+# Feature-branch pushes are validated by the PR event, avoiding duplicate runs.
+concurrency:
+  group: dayfold-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
