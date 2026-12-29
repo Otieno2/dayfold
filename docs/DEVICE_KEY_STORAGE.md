@@ -85,8 +85,38 @@ required, verified onboarding step before a new vault is treated as recoverable.
 
 The manager's memory clearing is best-effort only. Dart, the runtime and native
 cryptographic code may create copies that this service cannot guarantee to
-erase. User-facing screens, app lifecycle auto-lock, biometric prompts, key
-rotation and database open/close integration remain outstanding.
+erase.
+
+## Encrypted database session integration
+
+`VaultDatabaseSession` owns the ordering between the unlocked vault and
+`DayfoldDatabase`.
+
+- It derives the existing `database` purpose key from the active vault session.
+- It passes a short-lived base64url representation to the database factory and
+  clears the derived byte buffer afterward.
+- It forces Drift to open the database before publishing it to callers. The
+  database setup must select and verify the configured SQLite cipher, set the
+  key, and read the encrypted schema.
+- It closes the Drift database before calling `VaultSessionManager.lock()`.
+- A failed database open locks the manager and does not expose the candidate
+  database.
+- Device-key and recovery unlock paths both open the same existing database;
+  recovery does not create a new empty database.
+
+The application must save and verify the recovery envelope returned during
+vault creation before treating the vault as recoverable. The database session
+does not persist or export that envelope.
+
+The application must not bypass this service by opening `DayfoldDatabase`
+directly from a feature screen. It must also stop outstanding repository work
+before requesting a lock. App lifecycle auto-lock, user-facing onboarding,
+biometric prompts, key rotation and guaranteed process-wide memory
+zeroisation remain outstanding.
+
+The database-key string passed into Drift cannot be explicitly zeroised by Dart.
+The underlying database connection also retains its native key state until
+closed; this is why database close precedes vault locking.
 
 ## Validation still required
 
