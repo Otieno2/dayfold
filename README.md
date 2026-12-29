@@ -38,6 +38,7 @@ The project is in **Phase 0: technical foundation**. The first repository milest
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security model](docs/SECURITY.md)
 - [Development roadmap](docs/ROADMAP.md)
+- [Build and release process](docs/RELEASING.md)
 
 ## Development
 
@@ -54,15 +55,13 @@ flutter test
 
 The application identifier is provisional and must be confirmed before the first public release. Review and commit the generated `android/`, `linux/` and `windows/` directories after generation. Do not use `--overwrite` on an established project.
 
-Platform builds:
+Platform build and packaging is automated in GitHub Actions. Successful workflow runs upload the final package files as per-platform artifacts:
 
-```bash
-flutter build apk --release
-flutter build windows --release
-flutter build linux --release
-```
+- Android: APK and AAB.
+- Windows: Setup EXE and portable ZIP.
+- Linux: DEB and portable TAR.GZ.
 
-Linux and Windows release artifacts require platform-specific packaging. A successful Flutter build is not itself proof that a DEB or installer is complete.
+Pushing a version tag such as `v0.1.0` runs the release pipeline and creates a draft GitHub Release with all platform files attached after every validation and packaging job succeeds. A maintainer reviews and publishes the draft. See [Build and release process](docs/RELEASING.md).
 
 ## Security notice
 
