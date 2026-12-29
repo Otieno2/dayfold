@@ -61,8 +61,9 @@ production security review. Before release, Dayfold must:
    parameters without accepting attacker-controlled KDF costs.
 2. Move expensive derivation off the UI isolate where platform benchmarks
    show it is necessary.
-3. Complete native runtime validation of the platform key-storage abstraction,
-   then define lock/unlock and key-rotation lifecycles.
-4. Add versioned migration and recovery tests, including corrupted backups.
-5. Commission an independent cryptographic and application security review.
-6. Test memory handling and avoid unnecessary copies of passphrases and keys.
+3. Complete native runtime validation of the platform key-storage abstraction.
+4. Integrate the `VaultSessionManager` with the local database and user-facing
+   create/unlock/lock flows; define key rotation.
+5. Add versioned migration and recovery tests, including corrupted backups.
+6. Commission an independent cryptographic and application security review.
+7. Test memory handling and avoid unnecessary copies of passphrases and keys.
