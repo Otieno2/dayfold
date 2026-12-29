@@ -57,7 +57,7 @@ void main() {
     expect(encryptedFileBytes.length, greaterThan(16));
     expect(
       utf8.decode(encryptedFileBytes.take(16).toList(), allowMalformed: true),
-      isNot('SQLite format 3\\u0000'),
+      isNot('SQLite format 3\u0000'),
     );
     expect(
       utf8.decode(encryptedFileBytes, allowMalformed: true),
