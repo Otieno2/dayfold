@@ -27,7 +27,8 @@ void main() {
 
   test('persists encrypted payloads across close and reopen', () async {
     final DateTime createdAt = DateTime.utc(2026, 12, 29, 12);
-    final Uint8List payload = Uint8List.fromList(<int>[0x10, 0x20, 0x30, 0x40]);
+    const String plaintextSentinel = 'DAYFOLD_PRIVATE_DATABASE_SENTINEL_6e7a9c';
+    final Uint8List payload = Uint8List.fromList(utf8.encode(plaintextSentinel));
 
     final DayfoldDatabase first = DayfoldDatabase(
       file: databaseFile,
@@ -49,6 +50,19 @@ void main() {
     expect(firstRead.single.encryptedPayload, orderedEquals(payload));
 
     await first.close();
+
+    // The on-disk database must not expose SQLite's plaintext header or the
+    // recognizable test payload after the connection has flushed and closed.
+    final List<int> encryptedFileBytes = await databaseFile.readAsBytes();
+    expect(encryptedFileBytes.length, greaterThan(16));
+    expect(
+      utf8.decode(encryptedFileBytes.take(16).toList(), allowMalformed: true),
+      isNot('SQLite format 3\\u0000'),
+    );
+    expect(
+      utf8.decode(encryptedFileBytes, allowMalformed: true),
+      isNot(contains(plaintextSentinel)),
+    );
 
     final DayfoldDatabase reopened = DayfoldDatabase(
       file: databaseFile,
