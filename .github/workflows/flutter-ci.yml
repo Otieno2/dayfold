@@ -60,6 +60,9 @@ jobs:
       - name: Check whitespace errors
         run: git diff --check
 
+      - name: Test Android manifest hardening helper
+        run: python3 tool/test_configure_android_backup.py
+
       - name: Analyze
         run: flutter analyze
 
@@ -82,6 +85,9 @@ jobs:
 
       - name: Generate Android, Windows and Linux runner projects
         run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
+
+      - name: Disable Android backup for device-protected keys
+        run: python3 tool/configure_android_backup.py
 
       - name: Build Android release packages
         run: |
