@@ -19,9 +19,17 @@ final class VaultDatabaseSession {
     required File databaseFile,
     required VaultSessionManager vaultSession,
     DayfoldDatabaseFactory? databaseFactory,
-  }) : _databaseFile = databaseFile,
-       _vaultSession = vaultSession,
-       _databaseFactory = databaseFactory ?? _createDatabase;
+  }) : this._(
+         databaseFile,
+         vaultSession,
+         databaseFactory ?? _createDatabase,
+       );
+
+  VaultDatabaseSession._(
+    this._databaseFile,
+    this._vaultSession,
+    this._databaseFactory,
+  );
 
   final File _databaseFile;
   final VaultSessionManager _vaultSession;
