@@ -3,7 +3,7 @@
 **Document:** Project baseline v1.0  
 **Product name:** Dayfold  
 **Tagline:** Your days. Your thoughts. Your story.  
-**Status:** Approved product direction; implementation not yet started  
+**Status:** Approved product direction; Phase 0 foundation in progress  
 **Platforms:** Android, Windows, Linux  
 **Future platform:** macOS
 

@@ -1,0 +1,257 @@
+name: Flutter CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+
+# Pull-request updates replace older validation runs for the same PR.
+# Feature-branch pushes are validated by the PR event, avoiding duplicate runs.
+concurrency:
+  group: dayfold-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Show toolchain versions
+        run: |
+          flutter --version
+          dart --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Upload resolved dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayfold-pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Generate Drift code
+        run: dart run build_runner build
+
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Check whitespace errors
+        run: git diff --check
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+  build-android:
+    name: Build Android APK and AAB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Generate Android, Windows and Linux runner projects
+        run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
+
+      - name: Build Android release packages
+        run: |
+          flutter pub get
+          dart run build_runner build
+          flutter build apk --release
+          flutter build appbundle --release
+
+      - name: Stage Android release files
+        run: |
+          mkdir -p dist/android
+          cp build/app/outputs/flutter-apk/app-release.apk dist/android/app-release.apk
+          cp build/app/outputs/bundle/release/app-release.aab dist/android/app-release.aab
+
+      - name: Upload Android release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayfold-android-release
+          path: dist/android/*
+          if-no-files-found: error
+          retention-days: 30
+
+  build-linux:
+    name: Build Linux DEB and portable archive
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev dpkg-dev
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Generate Android, Windows and Linux runner projects
+        run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
+
+      - name: Build Linux release bundle
+        run: |
+          flutter pub get
+          dart run build_runner build
+          flutter build linux --release
+
+      - name: Package DEB and portable archive
+        run: |
+          mkdir -p dist
+          bash distribution/linux/build-deb.sh build/linux/x64/release/bundle dist
+
+      - name: Upload Linux release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayfold-linux-release
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  build-windows:
+    name: Build Windows EXE installer and portable archive
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+          cache: true
+
+      - name: Generate Android, Windows and Linux runner projects
+        run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
+
+      - name: Build Windows release bundle
+        run: |
+          flutter pub get
+          dart run build_runner build
+          flutter build windows --release
+
+      - name: Package Windows installer and portable ZIP
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)' | Select-Object -First 1
+          if (-not $versionLine) { throw "Could not read Dayfold version from pubspec.yaml." }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          $payload = Join-Path $PWD "dist/windows-payload"
+          $portable = Join-Path $PWD "dist/windows-portable"
+          New-Item -ItemType Directory -Force -Path $payload, $portable, "dist" | Out-Null
+          Copy-Item -Path "build/windows/x64/runner/Release/*" -Destination $payload -Recurse -Force
+          Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "dist/vc_redist.x64.exe"
+
+          # The portable ZIP includes the prerequisite and a short setup note.
+          Copy-Item -Path "$payload/*" -Destination $portable -Recurse -Force
+          Copy-Item -Path "dist/vc_redist.x64.exe" -Destination $portable
+          @"
+          Dayfold portable release
+          ------------------------
+          Run dayfold.exe to start Dayfold.
+          If Windows reports a missing Visual C++ runtime, run vc_redist.x64.exe first.
+          Keep all files and the data directory together.
+          "@ | Set-Content -Path "$portable/README.txt" -Encoding UTF8
+          Compress-Archive -Path "$portable/*" -DestinationPath "dist/Dayfold-Windows-x64-$version-portable.zip" -Force
+
+          choco install nsis --yes --no-progress
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "NSIS/makensis.exe"
+          if (-not (Test-Path $compiler)) { throw "NSIS compiler was not found at $compiler." }
+          $payloadPath = (Resolve-Path $payload).Path
+          $redistPath = (Resolve-Path "dist/vc_redist.x64.exe").Path
+          $installerPath = Join-Path (Resolve-Path "dist").Path "Dayfold-Setup-$version.exe"
+          $arguments = @("/DAPP_VERSION=$version", "/DPAYLOAD_DIR=$payloadPath", "/DREDIST_PATH=$redistPath", "/DOUTPUT_FILE=$installerPath", "distribution/windows/dayfold.nsi")
+          & $compiler @arguments
+          if ($LASTEXITCODE -ne 0) { throw "NSIS installer build failed with exit code $LASTEXITCODE." }
+
+      - name: Upload Windows release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayfold-windows-release
+          path: |
+            dist/Dayfold-Setup-*.exe
+            dist/Dayfold-Windows-*-portable.zip
+          if-no-files-found: error
+          retention-days: 30
+
+
+  publish-release:
+    name: Publish draft GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - analyze-and-test
+      - build-android
+      - build-linux
+      - build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform release files
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dayfold-*-release
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify required release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f release-assets/app-release.apk
+          test -f release-assets/app-release.aab
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.deb' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name 'Dayfold-Setup-*.exe' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.tar.gz' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*portable.zip' -print -quit)"
+          echo "All expected Android, Windows and Linux release files are present."
+          find release-assets -maxdepth 1 -type f -printf '%f (%s bytes)\\n' | sort
+          sha256sum release-assets/* | sort -k2 > release-assets/SHA256SUMS
+
+      - name: Create draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: release-assets/*
