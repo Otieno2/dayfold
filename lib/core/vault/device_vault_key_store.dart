@@ -42,8 +42,8 @@ final class FlutterSecureKeyValueStore implements SecureKeyValueStore {
 /// on the configured platform secure-storage implementation. This class
 /// never falls back to a plaintext file or shared preferences.
 final class DeviceVaultKeyStore {
-  DeviceVaultKeyStore({required SecureKeyValueStore storage})
-    : _storage = storage;
+  DeviceVaultKeyStore({required SecureKeyValueStore keyValueStore})
+    : _storage = keyValueStore;
 
   static const int masterKeyLength = 32;
   static const String _storageKeyPrefix = 'dayfold.vault.master-key.v1';
