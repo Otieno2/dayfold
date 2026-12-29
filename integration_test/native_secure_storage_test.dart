@@ -27,10 +27,7 @@ void main() {
       );
 
       try {
-        expect(
-          await reader.readMasterKey(vaultId: firstVaultId),
-          isNull,
-        );
+        expect(await reader.readMasterKey(vaultId: firstVaultId), isNull);
 
         await writer.writeMasterKey(
           vaultId: firstVaultId,
@@ -41,9 +38,7 @@ void main() {
           masterKey: secondMasterKey,
         );
 
-        final firstRestored = await reader.readMasterKey(
-          vaultId: firstVaultId,
-        );
+        final firstRestored = await reader.readMasterKey(vaultId: firstVaultId);
         final secondRestored = await reader.readMasterKey(
           vaultId: secondVaultId,
         );
@@ -60,10 +55,7 @@ void main() {
 
         await reader.deleteMasterKey(vaultId: firstVaultId);
 
-        expect(
-          await writer.readMasterKey(vaultId: firstVaultId),
-          isNull,
-        );
+        expect(await writer.readMasterKey(vaultId: firstVaultId), isNull);
         expect(
           await reader.readMasterKey(vaultId: secondVaultId),
           orderedEquals(secondMasterKey),
