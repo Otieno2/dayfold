@@ -137,11 +137,13 @@ remain isolated, deletes the test records and clears its in-memory test key
 buffers. It never calls `deleteAll()` and does not put production journal data
 or credentials into CI.
 
-This verifies that the application can call the native plugin successfully in
-these runner environments. It is not a hardware-backed security audit: an
-Android emulator is not a physical handset, the Windows test uses the hosted
-runner's user profile, and the Linux test uses an ephemeral CI keyring. Native
-database runtime tests on Android and Windows, plus a physical-device recovery
-drill, remain separate release acceptance items.
+A successful run will verify that the application can call the native plugin
+in these runner environments. Until all three jobs pass, native integration
+coverage is pending. Even after they pass, this is not a hardware-backed
+security audit: an Android emulator is not a physical handset, the Windows
+test uses the hosted runner's user profile, and the Linux test uses an
+ephemeral CI keyring. Native database runtime tests on Android and Windows,
+plus a physical-device recovery drill, remain separate release acceptance
+items.
 
 Do not use this prototype with real private journal content.
