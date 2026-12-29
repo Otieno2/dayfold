@@ -62,10 +62,31 @@ References:
    separate action and must not delete the encrypted database or recovery
    envelope.
 
-The current increment implements only the storage adapter and its input/output
-validation. It does not yet provide user-facing create/unlock/lock flows,
-biometric prompts, key rotation, memory-zeroisation guarantees or fresh-device
-recovery acceptance tests.
+## Vault session coordinator
+
+`VaultSessionManager` coordinates the recovery and device-key components.
+
+- `createVault` generates the master key, creates the recovery envelope,
+  stores the device copy, then activates an in-memory session. It refuses to
+  overwrite an existing device key for the same vault ID.
+- `unlockWithDeviceKey` opens a session from the existing device-protected
+  copy and reports when no copy exists.
+- `unlockWithRecovery` validates the recovery passphrase, writes a new
+  device-protected copy, and then activates the session. It supports a clean
+  installation with an empty device key store.
+- `derivePurposeKey` returns only a purpose-specific subkey, not the master
+  key. Callers must clear returned key buffers when finished.
+- `lock` clears the manager-owned in-memory master-key buffer and leaves both
+  the device key and recovery envelope untouched.
+
+The recovery envelope is returned to the caller; this service does not yet
+persist or export it. The application must make saving the recovery envelope a
+required, verified onboarding step before a new vault is treated as recoverable.
+
+The manager's memory clearing is best-effort only. Dart, the runtime and native
+cryptographic code may create copies that this service cannot guarantee to
+erase. User-facing screens, app lifecycle auto-lock, biometric prompts, key
+rotation and database open/close integration remain outstanding.
 
 ## Validation still required
 
