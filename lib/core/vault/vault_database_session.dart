@@ -111,18 +111,21 @@ final class VaultDatabaseSession {
   /// finally block. The close error is propagated so the application can
   /// report that the storage shutdown was not clean.
   Future<void> lock() {
-    return _runExclusive<void>(() async {
-      final DayfoldDatabase? current = _database;
-      _database = null;
+    return _runExclusive<void>(
+      () async {
+        final DayfoldDatabase? current = _database;
+        _database = null;
 
-      try {
-        await current?.close();
-      } finally {
-        if (_vaultSession.isUnlocked) {
-          _vaultSession.lock();
+        try {
+          await current?.close();
+        } finally {
+          if (_vaultSession.isUnlocked) {
+            _vaultSession.lock();
+          }
         }
-      }
-    });
+      },
+      allowOpenDatabase: true,
+    );
   }
 
   Future<void> _openDatabase() async {
@@ -167,11 +170,14 @@ final class VaultDatabaseSession {
     }
   }
 
-  Future<T> _runExclusive<T>(Future<T> Function() operation) async {
+  Future<T> _runExclusive<T>(
+    Future<T> Function() operation, {
+    bool allowOpenDatabase = false,
+  }) async {
     if (_operationRunning) {
       throw StateError('Another database-session operation is already running.');
     }
-    if (isOpen) {
+    if (isOpen && !allowOpenDatabase) {
       throw StateError(
         'Lock the currently open database before changing vault sessions.',
       );
