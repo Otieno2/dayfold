@@ -2,8 +2,13 @@
 #ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif
+#ifndef PayloadDir
+  #define PayloadDir "..\\..\\dist\\windows-payload"
+#endif
+#ifndef RedistPath
+  #define RedistPath "..\\..\\dist\\vc_redist.x64.exe"
+#endif
 #define AppExeName "dayfold.exe"
-#define PayloadDir "..\\..\\dist\\windows-payload"
 
 [Setup]
 AppId={{8F2C0FC0-6C37-4E32-8B94-5F6DBA0D4E31}
@@ -12,9 +17,7 @@ AppVersion={#AppVersion}
 AppPublisher=Dayfold
 DefaultDirName={autopf}\\Dayfold
 DefaultGroupName=Dayfold
-OutputDir=..\\..\\dist
 OutputBaseFilename=Dayfold-Setup-{#AppVersion}
-SetupIconFile=
 UninstallDisplayIcon={app}\\{#AppExeName}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64
@@ -29,7 +32,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "{#PayloadDir}\\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\\..\\dist\\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
+Source: "{#RedistPath}"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{autoprograms}\\Dayfold"; Filename: "{app}\\{#AppExeName}"; WorkingDir: "{app}"
