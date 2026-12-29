@@ -39,10 +39,7 @@ void main() {
   });
 
   test('reopens an existing vault from this device after locking', () async {
-    await manager.createVault(
-      vaultId: vaultId,
-      recoveryPassphrase: passphrase,
-    );
+    await manager.createVault(vaultId: vaultId, recoveryPassphrase: passphrase);
     final expectedDatabaseKey = await manager.derivePurposeKey(
       purpose: 'database',
     );
@@ -59,10 +56,7 @@ void main() {
       recoveryService: recoveryService,
       deviceKeyStore: deviceKeyStore,
     );
-    expect(
-      await reopenedManager.unlockWithDeviceKey(vaultId: vaultId),
-      isTrue,
-    );
+    expect(await reopenedManager.unlockWithDeviceKey(vaultId: vaultId), isTrue);
     expect(reopenedManager.isUnlocked, isTrue);
     expect(reopenedManager.activeVaultId, vaultId);
 
@@ -77,51 +71,47 @@ void main() {
     reopenedManager.lock();
   });
 
-  test('restores a vault on a fresh installation from its recovery envelope',
-      () async {
-    final envelope = await manager.createVault(
-      vaultId: vaultId,
-      recoveryPassphrase: passphrase,
-    );
-    final expectedEntriesKey = await manager.derivePurposeKey(
-      purpose: 'entries',
-    );
-    manager.lock();
+  test(
+    'restores a vault on a fresh installation from its recovery envelope',
+    () async {
+      final envelope = await manager.createVault(
+        vaultId: vaultId,
+        recoveryPassphrase: passphrase,
+      );
+      final expectedEntriesKey = await manager.derivePurposeKey(
+        purpose: 'entries',
+      );
+      manager.lock();
 
-    final freshDeviceStore = DeviceVaultKeyStore(
-      keyValueStore: _MemorySecureKeyValueStore(),
-    );
-    final freshInstall = VaultSessionManager(
-      recoveryService: recoveryService,
-      deviceKeyStore: freshDeviceStore,
-    );
+      final freshDeviceStore = DeviceVaultKeyStore(
+        keyValueStore: _MemorySecureKeyValueStore(),
+      );
+      final freshInstall = VaultSessionManager(
+        recoveryService: recoveryService,
+        deviceKeyStore: freshDeviceStore,
+      );
 
-    await freshInstall.unlockWithRecovery(
-      envelope: VaultRecoveryEnvelope.fromJson(envelope.toJson()),
-      recoveryPassphrase: passphrase,
-    );
+      await freshInstall.unlockWithRecovery(
+        envelope: VaultRecoveryEnvelope.fromJson(envelope.toJson()),
+        recoveryPassphrase: passphrase,
+      );
 
-    expect(freshInstall.isUnlocked, isTrue);
-    expect(freshInstall.activeVaultId, vaultId);
-    final restoredEntriesKey = await freshInstall.derivePurposeKey(
-      purpose: 'entries',
-    );
-    expect(restoredEntriesKey, orderedEquals(expectedEntriesKey));
-    expect(
-      await freshDeviceStore.readMasterKey(vaultId: vaultId),
-      isNotNull,
-    );
+      expect(freshInstall.isUnlocked, isTrue);
+      expect(freshInstall.activeVaultId, vaultId);
+      final restoredEntriesKey = await freshInstall.derivePurposeKey(
+        purpose: 'entries',
+      );
+      expect(restoredEntriesKey, orderedEquals(expectedEntriesKey));
+      expect(await freshDeviceStore.readMasterKey(vaultId: vaultId), isNotNull);
 
-    expectedEntriesKey.fillRange(0, expectedEntriesKey.length, 0);
-    restoredEntriesKey.fillRange(0, restoredEntriesKey.length, 0);
-    freshInstall.lock();
-  });
+      expectedEntriesKey.fillRange(0, expectedEntriesKey.length, 0);
+      restoredEntriesKey.fillRange(0, restoredEntriesKey.length, 0);
+      freshInstall.lock();
+    },
+  );
 
   test('reports a missing device key without opening a session', () async {
-    expect(
-      await manager.unlockWithDeviceKey(vaultId: vaultId),
-      isFalse,
-    );
+    expect(await manager.unlockWithDeviceKey(vaultId: vaultId), isFalse);
     expect(manager.isUnlocked, isFalse);
     expect(manager.activeVaultId, isNull);
   });
@@ -153,31 +143,34 @@ void main() {
     expect(await emptyStore.readMasterKey(vaultId: vaultId), isNull);
   });
 
-  test('does not silently replace a device key when creating a vault', () async {
-    await manager.createVault(
-      vaultId: vaultId,
-      recoveryPassphrase: passphrase,
-    );
-    manager.lock();
-
-    final replacementManager = VaultSessionManager(
-      recoveryService: recoveryService,
-      deviceKeyStore: deviceKeyStore,
-    );
-
-    await expectLater(
-      replacementManager.createVault(
+  test(
+    'does not silently replace a device key when creating a vault',
+    () async {
+      await manager.createVault(
         vaultId: vaultId,
         recoveryPassphrase: passphrase,
-      ),
-      throwsStateError,
-    );
-    expect(replacementManager.isUnlocked, isFalse);
-    expect(
-      await replacementManager.unlockWithDeviceKey(vaultId: vaultId),
-      isTrue,
-    );
-  });
+      );
+      manager.lock();
+
+      final replacementManager = VaultSessionManager(
+        recoveryService: recoveryService,
+        deviceKeyStore: deviceKeyStore,
+      );
+
+      await expectLater(
+        replacementManager.createVault(
+          vaultId: vaultId,
+          recoveryPassphrase: passphrase,
+        ),
+        throwsStateError,
+      );
+      expect(replacementManager.isUnlocked, isFalse);
+      expect(
+        await replacementManager.unlockWithDeviceKey(vaultId: vaultId),
+        isTrue,
+      );
+    },
+  );
 }
 
 final class _MemorySecureKeyValueStore implements SecureKeyValueStore {

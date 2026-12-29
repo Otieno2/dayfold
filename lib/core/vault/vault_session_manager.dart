@@ -184,7 +184,9 @@ final class VaultSessionManager {
 
   void _activate({required String vaultId, required List<int> masterKey}) {
     if (masterKey.length != DeviceVaultKeyStore.masterKeyLength) {
-      throw const FormatException('The master vault key has an invalid length.');
+      throw const FormatException(
+        'The master vault key has an invalid length.',
+      );
     }
     _masterVaultKey = Uint8List.fromList(masterKey);
     _vaultId = vaultId;
