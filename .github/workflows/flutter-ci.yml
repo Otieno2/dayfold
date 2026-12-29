@@ -151,18 +151,31 @@ jobs:
           if (-not $versionLine) { throw "Could not read Dayfold version from pubspec.yaml." }
           $version = $versionLine.Matches[0].Groups[1].Value
           $payload = Join-Path $PWD "dist/windows-payload"
-          New-Item -ItemType Directory -Force -Path $payload, "dist" | Out-Null
+          $portable = Join-Path $PWD "dist/windows-portable"
+          New-Item -ItemType Directory -Force -Path $payload, $portable, "dist" | Out-Null
           Copy-Item -Path "build/windows/x64/runner/Release/*" -Destination $payload -Recurse -Force
           Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "dist/vc_redist.x64.exe"
-          Compress-Archive -Path "$payload/*" -DestinationPath "dist/Dayfold-Windows-x64-$version-portable.zip" -Force
-          choco install innosetup --yes --no-progress
-          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
-          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not found at $compiler." }
+
+          # The portable ZIP includes the prerequisite and a short setup note.
+          Copy-Item -Path "$payload/*" -Destination $portable -Recurse -Force
+          Copy-Item -Path "dist/vc_redist.x64.exe" -Destination $portable
+          @"
+          Dayfold portable release
+          ------------------------
+          Run dayfold.exe to start Dayfold.
+          If Windows reports a missing Visual C++ runtime, run vc_redist.x64.exe first.
+          Keep all files and the data directory together.
+          "@ | Set-Content -Path "$portable/README.txt" -Encoding UTF8
+          Compress-Archive -Path "$portable/*" -DestinationPath "dist/Dayfold-Windows-x64-$version-portable.zip" -Force
+
+          choco install nsis --yes --no-progress
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "NSIS/makensis.exe"
+          if (-not (Test-Path $compiler)) { throw "NSIS compiler was not found at $compiler." }
           $payloadPath = (Resolve-Path $payload).Path
           $redistPath = (Resolve-Path "dist/vc_redist.x64.exe").Path
-          $arguments = @("/DAppVersion=$version", "/DPayloadDir=$payloadPath", "/DRedistPath=$redistPath", "/Odist", "/FDayfold-Setup-$version")
-          & $compiler @arguments "distribution/windows/dayfold.iss"
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+          $arguments = @("/DAPP_VERSION=$version", "/DPAYLOAD_DIR=$payloadPath", "/DREDIST_PATH=$redistPath", "distribution/windows/dayfold.nsi")
+          & $compiler @arguments
+          if ($LASTEXITCODE -ne 0) { throw "NSIS installer build failed with exit code $LASTEXITCODE." }
 
       - name: Upload Windows release files
         uses: actions/upload-artifact@v4
