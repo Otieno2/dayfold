@@ -8,7 +8,7 @@ void main() {
 
   testWidgets(
     'native secure storage writes, restores, isolates and deletes vault keys',
-    (WidgetTester tester) async {
+    (WidgetTester _) async {
       final String runId = DateTime.now().microsecondsSinceEpoch.toString();
       final String firstVaultId = 'native_ci_first_$runId';
       final String secondVaultId = 'native_ci_second_$runId';
