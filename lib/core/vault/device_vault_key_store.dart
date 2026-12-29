@@ -63,10 +63,7 @@ final class DeviceVaultKeyStore {
     _validateVaultId(vaultId);
     _validateMasterKey(masterKey);
 
-    await _storage.write(
-      key: _storageKey(vaultId),
-      value: _encode(masterKey),
-    );
+    await _storage.write(key: _storageKey(vaultId), value: _encode(masterKey));
   }
 
   /// Reads a device-protected master key.
@@ -105,8 +102,7 @@ final class DeviceVaultKeyStore {
     await _storage.delete(key: _storageKey(vaultId));
   }
 
-  static String _storageKey(String vaultId) =>
-      '$_storageKeyPrefix.$vaultId';
+  static String _storageKey(String vaultId) => '$_storageKeyPrefix.$vaultId';
 
   static String _encode(List<int> bytes) =>
       base64Url.encode(bytes).replaceAll('=', '');

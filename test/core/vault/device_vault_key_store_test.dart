@@ -45,10 +45,7 @@ void main() {
     });
 
     test('returns null when the device has no key for the vault', () async {
-      expect(
-        await store.readMasterKey(vaultId: 'not_on_this_device'),
-        isNull,
-      );
+      expect(await store.readMasterKey(vaultId: 'not_on_this_device'), isNull);
     });
 
     test('deletes only the selected vault key', () async {
@@ -82,8 +79,7 @@ void main() {
     });
 
     test('rejects byte values outside the valid range', () async {
-      final List<int> invalidKey = List<int>.filled(32, 0x42)
-        ..[7] = 256;
+      final List<int> invalidKey = List<int>.filled(32, 0x42)..[7] = 256;
 
       await expectLater(
         store.writeMasterKey(vaultId: 'vault_001', masterKey: invalidKey),
@@ -100,14 +96,17 @@ void main() {
       expect(backend.values, isEmpty);
     });
 
-    test('fails closed when the stored value is not canonical base64url', () async {
-      backend.values['dayfold.vault.master-key.v1.vault_001'] = 'not base64!';
+    test(
+      'fails closed when the stored value is not canonical base64url',
+      () async {
+        backend.values['dayfold.vault.master-key.v1.vault_001'] = 'not base64!';
 
-      await expectLater(
-        store.readMasterKey(vaultId: 'vault_001'),
-        throwsFormatException,
-      );
-    });
+        await expectLater(
+          store.readMasterKey(vaultId: 'vault_001'),
+          throwsFormatException,
+        );
+      },
+    );
 
     test('fails closed when the stored key has the wrong length', () async {
       backend.values['dayfold.vault.master-key.v1.vault_001'] = base64Url
