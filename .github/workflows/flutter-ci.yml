@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   pull_request:
     branches:
       - main
@@ -194,3 +196,43 @@ jobs:
             dist/Dayfold-Windows-*-portable.zip
           if-no-files-found: error
           retention-days: 30
+
+
+  publish-release:
+    name: Publish draft GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - analyze-and-test
+      - build-android
+      - build-linux
+      - build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform release files
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify required release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f release-assets/app-release.apk
+          test -f release-assets/app-release.aab
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.deb' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name 'Dayfold-Setup-*.exe' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*.tar.gz' -print -quit)"
+          test -n "$(find release-assets -maxdepth 1 -type f -name '*portable.zip' -print -quit)"
+          echo "All expected Android, Windows and Linux release files are present."
+          find release-assets -maxdepth 1 -type f -printf '%f (%s bytes)\\n' | sort
+
+      - name: Create draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: release-assets/*
