@@ -13,8 +13,9 @@ final class VaultSessionManager {
   VaultSessionManager({
     required VaultRecoveryService recoveryService,
     required DeviceVaultKeyStore deviceKeyStore,
-  }) : _recoveryService = recoveryService,
-       _deviceKeyStore = deviceKeyStore;
+  }) : this._(recoveryService, deviceKeyStore);
+
+  VaultSessionManager._(this._recoveryService, this._deviceKeyStore);
 
   final VaultRecoveryService _recoveryService;
   final DeviceVaultKeyStore _deviceKeyStore;
