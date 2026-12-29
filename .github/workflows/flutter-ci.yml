@@ -55,7 +55,7 @@ jobs:
         run: dart run build_runner build
 
       - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
 
       - name: Check whitespace errors
         run: git diff --check
