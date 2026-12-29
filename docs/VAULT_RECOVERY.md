@@ -1,6 +1,6 @@
 # Vault recovery envelope — design note
 
-Status: prototype implementation on `phase-0/vault-recovery-envelope`.
+Status: prototype recovery-envelope implementation on `main`; platform device-key storage is being integrated separately.
 
 ## Purpose
 
@@ -61,8 +61,8 @@ production security review. Before release, Dayfold must:
    parameters without accepting attacker-controlled KDF costs.
 2. Move expensive derivation off the UI isolate where platform benchmarks
    show it is necessary.
-3. Integrate with the platform key-storage abstraction and define lock/unlock
-   and key-rotation lifecycles.
+3. Complete native runtime validation of the platform key-storage abstraction,
+   then define lock/unlock and key-rotation lifecycles.
 4. Add versioned migration and recovery tests, including corrupted backups.
 5. Commission an independent cryptographic and application security review.
 6. Test memory handling and avoid unnecessary copies of passphrases and keys.
