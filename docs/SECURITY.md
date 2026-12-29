@@ -49,6 +49,9 @@ Candidate technologies in the project specification require proof-of-concept val
 - Encrypt attachment contents independently.
 - Never export plaintext temporary files without an explicit user action and warning.
 
+See [Device-protected vault key storage](DEVICE_KEY_STORAGE.md) for the current
+platform adapter, native dependencies and known runtime-validation gaps.
+
 ## Cloud and synchronisation
 
 - Use opaque remote object IDs and paths.

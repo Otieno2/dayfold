@@ -14,6 +14,12 @@
 
 ## Phase 0 — Technical foundation
 
+### Current implementation status
+
+- **0A:** Flutter shell and Android, Windows and Linux package builds are in the repository. These are development builds, not public releases.
+- **0B:** encrypted SQLite selection and Linux persistence/reopen tests are implemented. Native database runtime coverage on Android and Windows remains outstanding.
+- **0C:** the recovery-envelope primitive, platform secure-storage adapter and a vault session coordinator are implemented with unit tests. Real keyring/Keystore read-write tests on Android, Windows and Linux remain outstanding. Fresh-install recovery currently has a service-level test using an isolated in-memory key store; a clean native installation drill remains outstanding.
+
 ### 0A. Repository and application shell
 - Flutter project metadata and lint configuration.
 - Android, Windows and Linux targets.
