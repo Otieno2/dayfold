@@ -36,7 +36,10 @@ jobs:
         run: flutter pub get
 
       - name: Generate Drift code
-        run: dart run build_runner build --delete-conflicting-outputs
+        run: dart run build_runner build
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze
         run: flutter analyze
@@ -45,7 +48,7 @@ jobs:
         run: flutter test
 
   build-android:
-    name: Build Android APK
+    name: Build Android APK and AAB
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -60,20 +63,25 @@ jobs:
       - name: Generate Android, Windows and Linux runner projects
         run: flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
 
-      - name: Build release APK
+      - name: Build Android release packages
         run: |
           flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
+          dart run build_runner build
           flutter build apk --release
+          flutter build appbundle --release
 
-      - name: Upload APK
+      - name: Upload Android release files
         uses: actions/upload-artifact@v4
         with:
-          name: dayfold-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: dayfold-android-release
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
 
   build-linux:
-    name: Build Linux desktop bundle
+    name: Build Linux DEB and portable archive
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -82,7 +90,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev dpkg-dev
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -96,17 +104,26 @@ jobs:
       - name: Build Linux release bundle
         run: |
           flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
+          dart run build_runner build
           flutter build linux --release
 
-      - name: Upload Linux bundle
+      - name: Package DEB and portable archive
+        run: |
+          mkdir -p dist
+          bash distribution/linux/build-deb.sh build/linux/x64/release/bundle dist
+
+      - name: Upload Linux release files
         uses: actions/upload-artifact@v4
         with:
-          name: dayfold-linux-bundle
-          path: build/linux/x64/release/bundle/
+          name: dayfold-linux-release
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 30
 
   build-windows:
-    name: Build Windows desktop bundle
+    name: Build Windows EXE installer and portable archive
     runs-on: windows-latest
     steps:
       - name: Check out repository
@@ -124,11 +141,35 @@ jobs:
       - name: Build Windows release bundle
         run: |
           flutter pub get
-          dart run build_runner build --delete-conflicting-outputs
+          dart run build_runner build
           flutter build windows --release
 
-      - name: Upload Windows bundle
+      - name: Package Windows installer and portable ZIP
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)' | Select-Object -First 1
+          if (-not $versionLine) { throw "Could not read Dayfold version from pubspec.yaml." }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          $payload = Join-Path $PWD "dist/windows-payload"
+          New-Item -ItemType Directory -Force -Path $payload, "dist" | Out-Null
+          Copy-Item -Path "build/windows/x64/runner/Release/*" -Destination $payload -Recurse -Force
+          Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "dist/vc_redist.x64.exe"
+          Compress-Archive -Path "$payload/*" -DestinationPath "dist/Dayfold-Windows-x64-$version-portable.zip" -Force
+          choco install innosetup --yes --no-progress
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not found at $compiler." }
+          $payloadPath = (Resolve-Path $payload).Path
+          $redistPath = (Resolve-Path "dist/vc_redist.x64.exe").Path
+          $arguments = @("/DAppVersion=$version", "/DPayloadDir=$payloadPath", "/DRedistPath=$redistPath", "/Odist", "/FDayfold-Setup-$version")
+          & $compiler @arguments "distribution/windows/dayfold.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+
+      - name: Upload Windows release files
         uses: actions/upload-artifact@v4
         with:
-          name: dayfold-windows-bundle
-          path: build/windows/x64/runner/Release/
+          name: dayfold-windows-release
+          path: |
+            dist/Dayfold-Setup-*.exe
+            dist/Dayfold-Windows-*-portable.zip
+          if-no-files-found: error
+          retention-days: 30
