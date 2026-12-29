@@ -52,16 +52,21 @@ QueryExecutor _openEncryptedExecutor(File file, String databaseKey) {
   return NativeDatabase(
     file,
     setup: (database) {
-      // Upstream SQLite does not expose this pragma. An empty result means the
-      // encrypted SQLite3MultipleCiphers build is not active.
-      if (database.select('PRAGMA cipher').isEmpty) {
+      // Select the cipher explicitly so the on-disk format does not depend
+      // on SQLite3MultipleCiphers changing its build-time default.
+      database.execute("PRAGMA cipher = 'chacha20'");
+      final List<Row> cipherRows = database.select('PRAGMA cipher');
+      final Object? selectedCipher =
+          cipherRows.isEmpty ? null : cipherRows.first.values.first;
+      if (selectedCipher != 'chacha20') {
         throw UnsupportedError(
-          'Dayfold requires SQLite3MultipleCiphers. '
-          'The encrypted SQLite build is unavailable.',
+          'Dayfold requires the SQLite3MultipleCiphers chacha20 cipher. '
+          'The expected encrypted SQLite configuration is unavailable.',
         );
       }
 
       // This is a purpose-derived random key, not a human password.
+      // It must be configured before any schema or data query.
       database.execute("PRAGMA key = '$databaseKey'");
 
       // Force SQLite to read the schema now. A wrong key must fail during
