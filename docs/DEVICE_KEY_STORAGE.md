@@ -14,8 +14,9 @@ separate capabilities.
 
 `DeviceVaultKeyStore` depends on the small `SecureKeyValueStore` interface.
 Production uses `FlutterSecureKeyValueStore`, an adapter over
-`flutter_secure_storage`. Tests use an in-memory backend and never invoke a
-native platform channel.
+`flutter_secure_storage`. Unit tests use an in-memory backend and do not invoke
+a native platform channel. A dedicated integration test exercises the
+production adapter against the real platform plugin.
 
 The stored value is a 32-byte random master vault key encoded as canonical
 unpadded base64url to fit the plugin's string API. Base64 is not encryption.
