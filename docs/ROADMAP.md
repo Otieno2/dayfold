@@ -43,14 +43,17 @@
 
 ## Phase 1 — Offline journal MVP
 
-- Onboarding and vault creation/unlock.
-- Entry create/edit/archive/delete.
-- Transactional autosave and draft recovery.
-- Local search, tags and calendar history.
-- Encrypted export/import.
-- Responsive mobile and desktop editor.
+**Status: first functional slice in review.**
 
-**Exit criteria:** a user can use Dayfold indefinitely without a Dayfold account or network connection.
+- Implemented in the current development increment: local vault onboarding, recovery-key export, device-key unlock, encrypted entry create/read/edit and soft delete.
+- Entry titles and bodies are encrypted with an entry-specific authenticated-encryption envelope before being written to Drift.
+- Journal database and vault profile use the platform application-support directory; device keys remain in OS secure storage.
+- The editor currently uses explicit Save. Autosave and crash-safe draft recovery are not implemented.
+- Local search, tags, calendar history, attachments and encrypted database backup/restore remain outstanding.
+- The recovery JSON contains the wrapped vault key only. It is not a copy of journal entries; importing it on a clean installation without the encrypted database opens an empty journal.
+- No cloud service or network connection is required by this slice.
+
+**Remaining exit criteria:** transactional autosave/draft recovery, search, tags, calendar, entry export/import, encrypted database backup/restore, platform runtime coverage and an end-to-end offline acceptance test.
 
 ## Phase 2 — BYOC cloud foundation
 
