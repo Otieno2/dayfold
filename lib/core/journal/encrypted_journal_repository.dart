@@ -208,26 +208,32 @@ final class EncryptedJournalRepository {
     );
 
     try {
-      final List<int> clearText = await _cipher.decrypt(
-        SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
-        secretKey: SecretKey(keyBytes),
-        aad: _associatedData(row.id),
+      final Uint8List clearText = Uint8List.fromList(
+        await _cipher.decrypt(
+          SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
+          secretKey: SecretKey(keyBytes),
+          aad: _associatedData(row.id),
+        ),
       );
-      final Object? decoded = jsonDecode(utf8.decode(clearText));
-      if (decoded is! Map<String, dynamic> ||
-          decoded['title'] is! String ||
-          decoded['body'] is! String) {
-        throw const FormatException('Invalid decrypted journal entry.');
-      }
+      try {
+        final Object? decoded = jsonDecode(utf8.decode(clearText));
+        if (decoded is! Map<String, dynamic> ||
+            decoded['title'] is! String ||
+            decoded['body'] is! String) {
+          throw const FormatException('Invalid decrypted journal entry.');
+        }
 
-      return JournalEntry(
-        id: row.id,
-        title: decoded['title'] as String,
-        body: decoded['body'] as String,
-        createdAt: row.createdAt,
-        updatedAt: row.updatedAt,
-        revision: row.revision,
-      );
+        return JournalEntry(
+          id: row.id,
+          title: decoded['title'] as String,
+          body: decoded['body'] as String,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          revision: row.revision,
+        );
+      } finally {
+        clearText.fillRange(0, clearText.length, 0);
+      }
     } finally {
       keyBytes.fillRange(0, keyBytes.length, 0);
     }
