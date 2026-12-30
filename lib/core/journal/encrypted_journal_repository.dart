@@ -19,8 +19,7 @@ final class EncryptedJournalRepository {
     required this._databaseSession,
     required this._vaultSession,
     Xchacha20? cipher,
-  }) :
-       _cipher = cipher ?? Xchacha20.poly1305Aead();
+  }) : _cipher = cipher ?? Xchacha20.poly1305Aead();
 
   static const int _payloadVersion = 1;
   static const String _cipherName = 'xchacha20-poly1305';

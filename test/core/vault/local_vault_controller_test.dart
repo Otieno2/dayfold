@@ -138,8 +138,7 @@ void main() {
     expect(controller.status, LocalVaultStatus.needsRecoveryExport);
     expect(() => controller.journalRepository, throwsStateError);
   });
-
- }
+}
 
 LocalVaultController _createController({
   required Directory supportDirectory,

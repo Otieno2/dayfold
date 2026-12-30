@@ -30,8 +30,7 @@ final class LocalVaultController extends ChangeNotifier {
     required this._supportDirectoryProvider,
     required this._secureKeyValueStore,
     VaultRecoveryService? recoveryService,
-  }) :
-       _recoveryService = recoveryService ?? VaultRecoveryService();
+  }) : _recoveryService = recoveryService ?? VaultRecoveryService();
 
   factory LocalVaultController.production() {
     return LocalVaultController(
