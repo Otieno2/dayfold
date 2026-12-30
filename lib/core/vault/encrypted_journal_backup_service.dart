@@ -75,6 +75,22 @@ final class EncryptedJournalBackupService {
     if (rows.length > _maximumEntries) {
       throw StateError('This journal contains too many records for this backup format.');
     }
+    final int estimatedPayloadSize = rows.fold<int>(
+      0,
+      (int total, JournalEntryRow row) {
+        if (row.encryptedPayload.length > _maximumEntryPayloadBytes) {
+          throw StateError(
+            'A journal record exceeds the supported backup record size.',
+          );
+        }
+        // Base64 expands ciphertext by at most 4/3. Reserve 256 bytes for
+        // each row's JSON metadata so the size is checked before serialization.
+        return total + ((row.encryptedPayload.length + 2) ~/ 3) * 4 + 256;
+      },
+    );
+    if (estimatedPayloadSize > _maximumPayloadBytes) {
+      throw StateError('This journal is too large for the current backup format.');
+    }
 
     final DateTime createdAt = DateTime.now().toUtc();
     final String createdAtText = createdAt.toIso8601String();
