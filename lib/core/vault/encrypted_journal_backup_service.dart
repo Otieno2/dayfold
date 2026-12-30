@@ -100,38 +100,42 @@ final class EncryptedJournalBackupService {
       throw StateError('This journal is too large for the current backup format.');
     }
 
-    Uint8List? backupKey;
     try {
-      backupKey = await _vaultSession.derivePurposeKey(purpose: 'backups');
-      final SecretBox encrypted = await _cipher.encrypt(
-        clearBytes,
-        secretKey: SecretKey(backupKey),
-        aad: _associatedData(),
+      final Uint8List backupKey = await _vaultSession.derivePurposeKey(
+        purpose: 'backups',
       );
-      final Uint8List fileBytes = Uint8List.fromList(
-        utf8.encode(
-          jsonEncode(<String, Object?>{
-            'formatVersion': _formatVersion,
-            'cipher': _cipherName,
-            'nonce': _encode(encrypted.nonce),
-            'cipherText': _encode(encrypted.cipherText),
-            'mac': _encode(encrypted.mac.bytes),
-          }),
-        ),
-      );
-
-      if (fileBytes.length > _maximumBackupFileBytes) {
-        fileBytes.fillRange(0, fileBytes.length, 0);
-        throw StateError('The generated backup exceeds the supported file size.');
-      }
-
       try {
-        await _writeAtomically(File(destinationPath), fileBytes);
+        final SecretBox encrypted = await _cipher.encrypt(
+          clearBytes,
+          secretKey: SecretKey(backupKey),
+          aad: _associatedData(),
+        );
+        final Uint8List fileBytes = Uint8List.fromList(
+          utf8.encode(
+            jsonEncode(<String, Object?>{
+              'formatVersion': _formatVersion,
+              'cipher': _cipherName,
+              'nonce': _encode(encrypted.nonce),
+              'cipherText': _encode(encrypted.cipherText),
+              'mac': _encode(encrypted.mac.bytes),
+            }),
+          ),
+        );
+
+        try {
+          if (fileBytes.length > _maximumBackupFileBytes) {
+            throw StateError(
+              'The generated backup exceeds the supported file size.',
+            );
+          }
+          await _writeAtomically(File(destinationPath), fileBytes);
+        } finally {
+          fileBytes.fillRange(0, fileBytes.length, 0);
+        }
       } finally {
-        fileBytes.fillRange(0, fileBytes.length, 0);
+        backupKey.fillRange(0, backupKey.length, 0);
       }
     } finally {
-      backupKey?.fillRange(0, backupKey.length, 0);
       clearBytes.fillRange(0, clearBytes.length, 0);
     }
 
