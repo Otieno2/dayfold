@@ -14,6 +14,7 @@ on:
       - "pubspec.yaml"
       - "pubspec.lock"
       - "tool/configure_android_backup.py"
+      - "tool/configure_android_emulator_avd.sh"
       - ".github/workflows/native-secure-storage.yml"
 
 permissions:
