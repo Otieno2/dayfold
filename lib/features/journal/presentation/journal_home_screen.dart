@@ -83,11 +83,16 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
     String? destinationPath;
 
     if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
-      const XTypeGroup backupType = XTypeGroup(
-        label: 'Dayfold encrypted backup',
-        extensions: <String>['dayfold-backup'],
-        mimeTypes: <String>['application/json'],
-      );
+      final XTypeGroup backupType = Platform.isWindows
+          ? const XTypeGroup(
+              label: 'Dayfold encrypted backup',
+              extensions: <String>['dayfold-backup'],
+            )
+          : const XTypeGroup(
+              label: 'Dayfold encrypted backup',
+              extensions: <String>['dayfold-backup'],
+              mimeTypes: <String>['application/json'],
+            );
       final FileSaveLocation? location = await getSaveLocation(
         acceptedTypeGroups: <XTypeGroup>[backupType],
         suggestedName: suggestedName,
@@ -120,11 +125,16 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
 
   Future<void> _restoreBackup() async {
     if (_backupWorking) return;
-    const XTypeGroup backupType = XTypeGroup(
-      label: 'Dayfold encrypted backup',
-      extensions: <String>['dayfold-backup'],
-      mimeTypes: <String>['application/json'],
-    );
+    final XTypeGroup backupType = Platform.isWindows
+        ? const XTypeGroup(
+            label: 'Dayfold encrypted backup',
+            extensions: <String>['dayfold-backup'],
+          )
+        : const XTypeGroup(
+            label: 'Dayfold encrypted backup',
+            extensions: <String>['dayfold-backup'],
+            mimeTypes: <String>['application/json'],
+          );
     final XFile? selected = await openFile(
       acceptedTypeGroups: <XTypeGroup>[backupType],
     );
