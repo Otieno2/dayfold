@@ -210,7 +210,9 @@ final class LocalVaultController extends ChangeNotifier {
 
     final Object? decoded = jsonDecode(envelopeJson);
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('The selected file is not a Dayfold recovery file.');
+      throw const FormatException(
+        'The selected file is not a Dayfold recovery file.',
+      );
     }
     final VaultRecoveryEnvelope envelope = VaultRecoveryEnvelope.fromJson(
       Map<String, Object?>.from(decoded),
@@ -280,9 +282,7 @@ final class LocalVaultController extends ChangeNotifier {
   void _createSessionServices() {
     _vaultSession = VaultSessionManager(
       recoveryService: _recoveryService,
-      deviceKeyStore: DeviceVaultKeyStore(
-        keyValueStore: _secureKeyValueStore,
-      ),
+      deviceKeyStore: DeviceVaultKeyStore(keyValueStore: _secureKeyValueStore),
     );
     _databaseSession = VaultDatabaseSession(
       databaseFile: _databaseFile!,
@@ -384,7 +384,9 @@ final class _LocalVaultProfile {
         value['vaultId'] is! String ||
         value['recoveryExported'] is! bool ||
         value['recoveryEnvelope'] is! Map<String, dynamic>) {
-      throw const FormatException('The local Dayfold vault profile is invalid.');
+      throw const FormatException(
+        'The local Dayfold vault profile is invalid.',
+      );
     }
 
     final VaultRecoveryEnvelope envelope = VaultRecoveryEnvelope.fromJson(
@@ -392,7 +394,9 @@ final class _LocalVaultProfile {
     );
     final String vaultId = value['vaultId'] as String;
     if (vaultId != envelope.vaultId) {
-      throw const FormatException('The local vault profile does not match its recovery key.');
+      throw const FormatException(
+        'The local vault profile does not match its recovery key.',
+      );
     }
 
     return _LocalVaultProfile(

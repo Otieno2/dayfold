@@ -30,8 +30,10 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
       _error = null;
     });
     try {
-      final List<JournalEntry> entries =
-          await widget.controller.journalRepository.listEntries();
+      final List<JournalEntry> entries = await widget
+          .controller
+          .journalRepository
+          .listEntries();
       if (!mounted) return;
       setState(() {
         _entries = entries;
@@ -49,9 +51,8 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
   Future<void> _createEntry() async {
     final bool? saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (BuildContext context) => JournalEditorScreen(
-          controller: widget.controller,
-        ),
+        builder: (BuildContext context) =>
+            JournalEditorScreen(controller: widget.controller),
       ),
     );
     if (saved == true) await _loadEntries();
@@ -60,10 +61,8 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
   Future<void> _editEntry(JournalEntry entry) async {
     final bool? saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (BuildContext context) => JournalEditorScreen(
-          controller: widget.controller,
-          entry: entry,
-        ),
+        builder: (BuildContext context) =>
+            JournalEditorScreen(controller: widget.controller, entry: entry),
       ),
     );
     if (saved == true) await _loadEntries();
@@ -95,15 +94,12 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
     if (!confirmed) return;
 
     try {
-      await widget.controller.journalRepository.deleteEntry(
-        entryId: entry.id,
-      );
+      await widget.controller.journalRepository.deleteEntry(entryId: entry.id);
       await _loadEntries();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
@@ -124,9 +120,8 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
                 await widget.controller.lock();
               } catch (error) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(error.toString())),
-                  );
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(error.toString())));
                 }
               }
             },
@@ -186,7 +181,9 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
                               ),
                             ],
                           ),
-                          if (widget.controller.importedKeyWithoutLocalDatabase) ...<Widget>[
+                          if (widget
+                              .controller
+                              .importedKeyWithoutLocalDatabase) ...<Widget>[
                             const SizedBox(height: 18),
                             Container(
                               width: double.infinity,
@@ -267,7 +264,10 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     Text(
-                                      entry.body.replaceAll(RegExp(r'\s+'), ' '),
+                                      entry.body.replaceAll(
+                                        RegExp(r'\s+'),
+                                        ' ',
+                                      ),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -275,11 +275,12 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
                                     Text(
                                       MaterialLocalizations.of(context)
                                           .formatMediumDate(
-                                        entry.updatedAt.toLocal(),
-                                      ),
-                                      style: theme.textTheme.labelSmall?.copyWith(
-                                        color: colors.onSurfaceVariant,
-                                      ),
+                                            entry.updatedAt.toLocal(),
+                                          ),
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -292,15 +293,15 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
                                 },
                                 itemBuilder: (BuildContext context) =>
                                     const <PopupMenuEntry<String>>[
-                                  PopupMenuItem<String>(
-                                    value: 'edit',
-                                    child: Text('Edit'),
-                                  ),
-                                  PopupMenuItem<String>(
-                                    value: 'delete',
-                                    child: Text('Delete'),
-                                  ),
-                                ],
+                                      PopupMenuItem<String>(
+                                        value: 'edit',
+                                        child: Text('Edit'),
+                                      ),
+                                      PopupMenuItem<String>(
+                                        value: 'delete',
+                                        child: Text('Delete'),
+                                      ),
+                                    ],
                               ),
                               onTap: () => _editEntry(entry),
                             ),

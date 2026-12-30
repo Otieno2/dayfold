@@ -104,42 +104,48 @@ void main() {
     expect(reloaded.single.body, 'Updated private body');
   });
 
-  test('keeps entries available after locking and reopening the vault', () async {
-    await repository.createEntry(
-      title: 'Persistent entry',
-      body: 'Saved before the application closed.',
-    );
-    await databaseSession.lock();
+  test(
+    'keeps entries available after locking and reopening the vault',
+    () async {
+      await repository.createEntry(
+        title: 'Persistent entry',
+        body: 'Saved before the application closed.',
+      );
+      await databaseSession.lock();
 
-    expect(
-      await databaseSession.unlockWithDeviceKey(vaultId: vaultId),
-      isTrue,
-    );
-    repository = EncryptedJournalRepository(
-      databaseSession: databaseSession,
-      vaultSession: vaultSession,
-    );
+      expect(
+        await databaseSession.unlockWithDeviceKey(vaultId: vaultId),
+        isTrue,
+      );
+      repository = EncryptedJournalRepository(
+        databaseSession: databaseSession,
+        vaultSession: vaultSession,
+      );
 
-    final entries = await repository.listEntries();
-    expect(entries, hasLength(1));
-    expect(entries.single.title, 'Persistent entry');
-  });
+      final entries = await repository.listEntries();
+      expect(entries, hasLength(1));
+      expect(entries.single.title, 'Persistent entry');
+    },
+  );
 
-  test('deletes an entry from the visible journal without removing its row', () async {
-    final entry = await repository.createEntry(
-      title: 'Entry to delete',
-      body: 'This entry should no longer appear in the list.',
-    );
+  test(
+    'deletes an entry from the visible journal without removing its row',
+    () async {
+      final entry = await repository.createEntry(
+        title: 'Entry to delete',
+        body: 'This entry should no longer appear in the list.',
+      );
 
-    await repository.deleteEntry(entryId: entry.id);
+      await repository.deleteEntry(entryId: entry.id);
 
-    expect(await repository.listEntries(), isEmpty);
-    final rawRows = await databaseSession.database
-        .select(databaseSession.database.journalEntries)
-        .get();
-    expect(rawRows, hasLength(1));
-    expect(rawRows.single.isDeleted, isTrue);
-  });
+      expect(await repository.listEntries(), isEmpty);
+      final rawRows = await databaseSession.database
+          .select(databaseSession.database.journalEntries)
+          .get();
+      expect(rawRows, hasLength(1));
+      expect(rawRows.single.isDeleted, isTrue);
+    },
+  );
 }
 
 final class _MemorySecureKeyValueStore implements SecureKeyValueStore {

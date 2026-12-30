@@ -33,12 +33,13 @@ final class EncryptedJournalRepository {
 
   Future<List<JournalEntry>> listEntries() async {
     final DayfoldDatabase database = _databaseSession.database;
-    final List<JournalEntryRow> rows = await (database.select(
-      database.journalEntries,
-    )..where((JournalEntries table) => table.isDeleted.equals(false))
-      ..orderBy(<OrderingTerm Function(JournalEntries)>[
-        (JournalEntries table) => OrderingTerm.desc(table.updatedAt),
-      ])).get();
+    final List<JournalEntryRow> rows =
+        await (database.select(database.journalEntries)
+              ..where((JournalEntries table) => table.isDeleted.equals(false))
+              ..orderBy(<OrderingTerm Function(JournalEntries)>[
+                (JournalEntries table) => OrderingTerm.desc(table.updatedAt),
+              ]))
+            .get();
 
     final List<JournalEntry> entries = <JournalEntry>[];
     for (final JournalEntryRow row in rows) {
@@ -98,15 +99,16 @@ final class EncryptedJournalRepository {
     );
     final DayfoldDatabase database = _databaseSession.database;
 
-    final int changed = await (database.update(
-      database.journalEntries,
-    )..where((JournalEntries table) => table.id.equals(entry.id))).write(
-      JournalEntriesCompanion(
-        encryptedPayload: Value<Uint8List>(encryptedPayload),
-        updatedAt: Value<DateTime>(now),
-        revision: Value<int>(entry.revision + 1),
-      ),
-    );
+    final int changed =
+        await (database.update(
+          database.journalEntries,
+        )..where((JournalEntries table) => table.id.equals(entry.id))).write(
+          JournalEntriesCompanion(
+            encryptedPayload: Value<Uint8List>(encryptedPayload),
+            updatedAt: Value<DateTime>(now),
+            revision: Value<int>(entry.revision + 1),
+          ),
+        );
 
     if (changed != 1) {
       throw StateError('The journal entry no longer exists.');
@@ -124,13 +126,9 @@ final class EncryptedJournalRepository {
 
   Future<void> deleteEntry({required String entryId}) async {
     final DayfoldDatabase database = _databaseSession.database;
-    await (database.update(
-      database.journalEntries,
-    )..where((JournalEntries table) => table.id.equals(entryId))).write(
-      const JournalEntriesCompanion(
-        isDeleted: Value<bool>(true),
-      ),
-    );
+    await (database.update(database.journalEntries)
+          ..where((JournalEntries table) => table.id.equals(entryId)))
+        .write(const JournalEntriesCompanion(isDeleted: Value<bool>(true)));
   }
 
   Future<Uint8List> _encryptPayload({
@@ -139,10 +137,7 @@ final class EncryptedJournalRepository {
     required String body,
   }) async {
     final Uint8List clearText = Uint8List.fromList(
-      utf8.encode(jsonEncode(<String, Object?>{
-        'title': title,
-        'body': body,
-      })),
+      utf8.encode(jsonEncode(<String, Object?>{'title': title, 'body': body})),
     );
     final Uint8List keyBytes = await _vaultSession.derivePurposeKey(
       purpose: 'entries',
@@ -272,13 +267,21 @@ final class EncryptedJournalRepository {
       throw ArgumentError.value(title, 'title', 'A title is required.');
     }
     if (title.trim().length > 200) {
-      throw ArgumentError.value(title, 'title', 'Title must be 200 characters or fewer.');
+      throw ArgumentError.value(
+        title,
+        'title',
+        'Title must be 200 characters or fewer.',
+      );
     }
     if (body.trim().isEmpty) {
       throw ArgumentError.value(body, 'body', 'Write something before saving.');
     }
     if (utf8.encode(body).length > 1024 * 1024) {
-      throw ArgumentError.value(body, 'body', 'Entry body must be 1 MiB or smaller.');
+      throw ArgumentError.value(
+        body,
+        'body',
+        'Entry body must be 1 MiB or smaller.',
+      );
     }
   }
 

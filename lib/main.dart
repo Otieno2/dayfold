@@ -10,9 +10,5 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final LocalVaultController controller = LocalVaultController.production();
   unawaited(controller.initialize());
-  runApp(
-    ProviderScope(
-      child: DayfoldApp(controller: controller),
-    ),
-  );
+  runApp(ProviderScope(child: DayfoldApp(controller: controller)));
 }

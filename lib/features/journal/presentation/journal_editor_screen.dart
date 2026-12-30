@@ -4,11 +4,7 @@ import '../../../core/journal/journal_entry.dart';
 import '../../../core/vault/local_vault_controller.dart';
 
 class JournalEditorScreen extends StatefulWidget {
-  const JournalEditorScreen({
-    super.key,
-    required this.controller,
-    this.entry,
-  });
+  const JournalEditorScreen({super.key, required this.controller, this.entry});
 
   final LocalVaultController controller;
   final JournalEntry? entry;
@@ -71,9 +67,8 @@ class _JournalEditorScreenState extends State<JournalEditorScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

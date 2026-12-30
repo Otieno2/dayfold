@@ -32,98 +32,104 @@ void main() {
     }
   });
 
-  test('creates a vault, exports its recovery key and opens the journal', () async {
-    expect(controller.status, LocalVaultStatus.needsSetup);
+  test(
+    'creates a vault, exports its recovery key and opens the journal',
+    () async {
+      expect(controller.status, LocalVaultStatus.needsSetup);
 
-    await controller.createVault(recoveryPassphrase: recoveryPassphrase);
-    expect(controller.status, LocalVaultStatus.needsRecoveryExport);
-    expect(controller.activeVaultId, isNotNull);
+      await controller.createVault(recoveryPassphrase: recoveryPassphrase);
+      expect(controller.status, LocalVaultStatus.needsRecoveryExport);
+      expect(controller.activeVaultId, isNotNull);
 
-    final File recoveryFile = File(
-      '${supportDirectory.path}/Dayfold-Recovery-Test.json',
-    );
-    await controller.exportRecoveryEnvelope(
-      destinationPath: recoveryFile.path,
-    );
+      final File recoveryFile = File(
+        '${supportDirectory.path}/Dayfold-Recovery-Test.json',
+      );
+      await controller.exportRecoveryEnvelope(
+        destinationPath: recoveryFile.path,
+      );
 
-    expect(controller.status, LocalVaultStatus.ready);
-    expect(await recoveryFile.exists(), isTrue);
+      expect(controller.status, LocalVaultStatus.ready);
+      expect(await recoveryFile.exists(), isTrue);
 
-    final String recoveryContents = await recoveryFile.readAsString();
-    expect(recoveryContents, contains(controller.activeVaultId!));
-    expect(recoveryContents, isNot(contains(recoveryPassphrase)));
+      final String recoveryContents = await recoveryFile.readAsString();
+      expect(recoveryContents, contains(controller.activeVaultId!));
+      expect(recoveryContents, isNot(contains(recoveryPassphrase)));
 
-    await controller.journalRepository.createEntry(
-      title: 'First Dayfold entry',
-      body: 'This is saved in the encrypted local journal.',
-    );
-  });
+      await controller.journalRepository.createEntry(
+        title: 'First Dayfold entry',
+        body: 'This is saved in the encrypted local journal.',
+      );
+    },
+  );
 
-  test('reopens the same encrypted journal after lock and application restart', () async {
-    await controller.createVault(recoveryPassphrase: recoveryPassphrase);
-    await controller.exportRecoveryEnvelope(
-      destinationPath: '${supportDirectory.path}/recovery.json',
-    );
-    await controller.journalRepository.createEntry(
-      title: 'Survives restart',
-      body: 'The local database is reopened after the vault is locked.',
-    );
-    await controller.lock();
-    expect(controller.status, LocalVaultStatus.locked);
+  test(
+    'reopens the same encrypted journal after lock and application restart',
+    () async {
+      await controller.createVault(recoveryPassphrase: recoveryPassphrase);
+      await controller.exportRecoveryEnvelope(
+        destinationPath: '${supportDirectory.path}/recovery.json',
+      );
+      await controller.journalRepository.createEntry(
+        title: 'Survives restart',
+        body: 'The local database is reopened after the vault is locked.',
+      );
+      await controller.lock();
+      expect(controller.status, LocalVaultStatus.locked);
 
-    controller.dispose();
-    controller = _createController();
-    await controller.initialize();
+      controller.dispose();
+      controller = _createController();
+      await controller.initialize();
 
-    expect(controller.status, LocalVaultStatus.ready);
-    final entries = await controller.journalRepository.listEntries();
-    expect(entries, hasLength(1));
-    expect(entries.single.title, 'Survives restart');
-  });
+      expect(controller.status, LocalVaultStatus.ready);
+      final entries = await controller.journalRepository.listEntries();
+      expect(entries, hasLength(1));
+      expect(entries.single.title, 'Survives restart');
+    },
+  );
 
-  test('recovers the existing local database after the device key is lost', () async {
-    await controller.createVault(recoveryPassphrase: recoveryPassphrase);
-    final File recoveryFile = File(
-      '${supportDirectory.path}/Dayfold-Recovery-Restore-Test.json',
-    );
-    await controller.exportRecoveryEnvelope(
-      destinationPath: recoveryFile.path,
-    );
-    await controller.journalRepository.createEntry(
-      title: 'Entry survives key recovery',
-      body: 'The original encrypted database remains on this device.',
-    );
-    await controller.lock();
+  test(
+    'recovers the existing local database after the device key is lost',
+    () async {
+      await controller.createVault(recoveryPassphrase: recoveryPassphrase);
+      final File recoveryFile = File(
+        '${supportDirectory.path}/Dayfold-Recovery-Restore-Test.json',
+      );
+      await controller.exportRecoveryEnvelope(
+        destinationPath: recoveryFile.path,
+      );
+      await controller.journalRepository.createEntry(
+        title: 'Entry survives key recovery',
+        body: 'The original encrypted database remains on this device.',
+      );
+      await controller.lock();
 
-    final String recoveryEnvelope = await recoveryFile.readAsString();
-    controller.dispose();
-    secureStore = _MemorySecureKeyValueStore();
-    controller = _createController();
-    await controller.initialize();
-    expect(controller.status, LocalVaultStatus.locked);
+      final String recoveryEnvelope = await recoveryFile.readAsString();
+      controller.dispose();
+      secureStore = _MemorySecureKeyValueStore();
+      controller = _createController();
+      await controller.initialize();
+      expect(controller.status, LocalVaultStatus.locked);
 
-    await controller.unlockWithRecoveryFile(
-      envelopeJson: recoveryEnvelope,
-      recoveryPassphrase: recoveryPassphrase,
-    );
+      await controller.unlockWithRecoveryFile(
+        envelopeJson: recoveryEnvelope,
+        recoveryPassphrase: recoveryPassphrase,
+      );
 
-    expect(controller.status, LocalVaultStatus.ready);
-    expect(controller.importedKeyWithoutLocalDatabase, isFalse);
-    final entries = await controller.journalRepository.listEntries();
-    expect(entries, hasLength(1));
-    expect(entries.single.title, 'Entry survives key recovery');
-  });
+      expect(controller.status, LocalVaultStatus.ready);
+      expect(controller.importedKeyWithoutLocalDatabase, isFalse);
+      final entries = await controller.journalRepository.listEntries();
+      expect(entries, hasLength(1));
+      expect(entries.single.title, 'Entry survives key recovery');
+    },
+  );
 
   test('does not allow journal writes before recovery key export', () async {
     await controller.createVault(recoveryPassphrase: recoveryPassphrase);
 
     expect(controller.status, LocalVaultStatus.needsRecoveryExport);
-    expect(
-      () => controller.journalRepository,
-      throwsStateError,
-    );
+    expect(() => controller.journalRepository, throwsStateError);
   });
-  
+
   LocalVaultController _createController() => LocalVaultController(
     supportDirectoryProvider: () async => supportDirectory,
     secureKeyValueStore: secureStore,

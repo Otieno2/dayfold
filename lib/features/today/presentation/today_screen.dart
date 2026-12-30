@@ -90,9 +90,7 @@ class _CreateVaultScreenState extends State<_CreateVaultScreen> {
       final String recoveryPhrase = _passphrase.text;
       _passphrase.clear();
       _confirmation.clear();
-      await widget.controller.createVault(
-        recoveryPassphrase: recoveryPhrase,
-      );
+      await widget.controller.createVault(recoveryPassphrase: recoveryPhrase);
       if (!mounted) return;
       await _saveRecoveryFile(context, widget.controller);
     } catch (error) {
@@ -103,9 +101,8 @@ class _CreateVaultScreenState extends State<_CreateVaultScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -177,7 +174,9 @@ class _CreateVaultScreenState extends State<_CreateVaultScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.lock_open_rounded),
-                      label: Text(_working ? 'Creating vault…' : 'Create my vault'),
+                      label: Text(
+                        _working ? 'Creating vault…' : 'Create my vault',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -217,9 +216,8 @@ class _RecoveryExportScreenState extends State<_RecoveryExportScreen> {
       await _saveRecoveryFile(context, widget.controller);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
       }
     } finally {
       if (mounted) setState(() => _working = false);
@@ -292,11 +290,14 @@ class _RecoveryExportScreenState extends State<_RecoveryExportScreen> {
                             )
                           : const Icon(Icons.save_alt_rounded),
                       label: Text(
-                        _working ? 'Saving recovery file…' : 'Save recovery file',
+                        _working
+                            ? 'Saving recovery file…'
+                            : 'Save recovery file',
                       ),
                     ),
                   ),
-                  if (widget.controller.recoveryFilePath case final String path) ...<Widget>[
+                  if (widget.controller.recoveryFilePath
+                      case final String path) ...<Widget>[
                     const SizedBox(height: 14),
                     SelectableText(
                       'Saved to: $path',
@@ -374,9 +375,8 @@ class _UnlockScreenState extends State<_UnlockScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -498,7 +498,8 @@ class _ErrorScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    controller.errorMessage ?? 'An unknown storage error occurred.',
+                    controller.errorMessage ??
+                        'An unknown storage error occurred.',
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
                   ),
                   const SizedBox(height: 24),
@@ -544,9 +545,8 @@ class _BrandMark extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           'Dayfold',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );
@@ -575,7 +575,9 @@ Future<void> _saveRecoveryFile(
   } else {
     final Directory? downloads = await getDownloadsDirectory();
     if (downloads == null) {
-      throw StateError('A Downloads directory is not available on this device.');
+      throw StateError(
+        'A Downloads directory is not available on this device.',
+      );
     }
     path = '${downloads.path}${Platform.pathSeparator}$suggestedName';
   }
