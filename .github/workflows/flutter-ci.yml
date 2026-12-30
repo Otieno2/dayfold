@@ -24,15 +24,9 @@ jobs:
   analyze-and-test:
     name: Analyze and test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-        with:
-          # Check out the source branch (not GitHub's synthetic PR merge ref)
-          # so same-repository formatting and lockfile commits can be pushed.
-          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref || github.sha }}
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -48,22 +42,6 @@ jobs:
 
       - name: Resolve dependencies
         run: flutter pub get
-
-      - name: Format Dart sources
-        run: dart format lib test integration_test
-
-      # Keep source formatting and the exact resolved dependency graph in sync
-      # for same-repository PRs. Fork PRs never receive write access.
-      - name: Commit formatter and lockfile changes
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          if ! git diff --quiet -- lib test integration_test pubspec.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add lib test integration_test pubspec.lock
-            git commit -m "ci: format Dart sources and lock resolved dependencies"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
 
       - name: Upload resolved dependency lockfile
         uses: actions/upload-artifact@v7
