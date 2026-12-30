@@ -81,6 +81,39 @@ void main() {
     expect(entries.single.title, 'Survives restart');
   });
 
+  test('recovers the existing local database after the device key is lost', () async {
+    await controller.createVault(recoveryPassphrase: recoveryPassphrase);
+    final File recoveryFile = File(
+      '${supportDirectory.path}/Dayfold-Recovery-Restore-Test.json',
+    );
+    await controller.exportRecoveryEnvelope(
+      destinationPath: recoveryFile.path,
+    );
+    await controller.journalRepository.createEntry(
+      title: 'Entry survives key recovery',
+      body: 'The original encrypted database remains on this device.',
+    );
+    await controller.lock();
+
+    final String recoveryEnvelope = await recoveryFile.readAsString();
+    controller.dispose();
+    secureStore = _MemorySecureKeyValueStore();
+    controller = _createController();
+    await controller.initialize();
+    expect(controller.status, LocalVaultStatus.locked);
+
+    await controller.unlockWithRecoveryFile(
+      envelopeJson: recoveryEnvelope,
+      recoveryPassphrase: recoveryPassphrase,
+    );
+
+    expect(controller.status, LocalVaultStatus.ready);
+    expect(controller.importedKeyWithoutLocalDatabase, isFalse);
+    final entries = await controller.journalRepository.listEntries();
+    expect(entries, hasLength(1));
+    expect(entries.single.title, 'Entry survives key recovery');
+  });
+
   test('does not allow journal writes before recovery key export', () async {
     await controller.createVault(recoveryPassphrase: recoveryPassphrase);
 
