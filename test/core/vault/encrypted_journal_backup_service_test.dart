@@ -17,6 +17,7 @@ void main() {
   late File databaseFile;
   late File backupFile;
   late VaultSessionManager vaultSession;
+  late VaultRecoveryEnvelope recoveryEnvelope;
   late VaultDatabaseSession databaseSession;
   late EncryptedJournalRepository repository;
   late EncryptedJournalBackupService backupService;
@@ -40,7 +41,7 @@ void main() {
       vaultSession: vaultSession,
     );
 
-    await vaultSession.createVault(
+    recoveryEnvelope = await vaultSession.createVault(
       vaultId: vaultId,
       recoveryPassphrase: passphrase,
     );
@@ -129,6 +130,61 @@ void main() {
     expect(rawRows.where((row) => row.isDeleted), hasLength(1));
   });
 
+  test('restores a backup on a fresh installation after key recovery', () async {
+    await repository.createEntry(
+      title: 'Portable journal title',
+      body: 'This entry must survive a clean-device restore.',
+    );
+    await backupService.exportToFile(destinationPath: backupFile.path);
+
+    final Directory freshDirectory = await Directory.systemTemp.createTemp(
+      'dayfold-fresh-restore-',
+    );
+    final VaultSessionManager freshVaultSession = VaultSessionManager(
+      recoveryService: VaultRecoveryService(),
+      deviceKeyStore: DeviceVaultKeyStore(
+        keyValueStore: _MemorySecureKeyValueStore(),
+      ),
+    );
+    final VaultDatabaseSession freshDatabaseSession = VaultDatabaseSession(
+      databaseFile: File(freshDirectory.path + '/journal.db'),
+      vaultSession: freshVaultSession,
+    );
+
+    try {
+      await freshDatabaseSession.unlockWithRecovery(
+        envelope: recoveryEnvelope,
+        recoveryPassphrase: passphrase,
+      );
+      final EncryptedJournalBackupService freshBackupService =
+          EncryptedJournalBackupService(
+            databaseSession: freshDatabaseSession,
+            vaultSession: freshVaultSession,
+          );
+
+      final summary = await freshBackupService.restoreFromFile(
+        sourcePath: backupFile.path,
+      );
+      expect(summary.entryCount, 1);
+
+      final freshRepository = EncryptedJournalRepository(
+        databaseSession: freshDatabaseSession,
+        vaultSession: freshVaultSession,
+      );
+      final restoredEntries = await freshRepository.listEntries();
+      expect(restoredEntries, hasLength(1));
+      expect(restoredEntries.single.title, 'Portable journal title');
+      expect(
+        restoredEntries.single.body,
+        'This entry must survive a clean-device restore.',
+      );
+    } finally {
+      if (freshDatabaseSession.isOpen || freshVaultSession.isUnlocked) {
+        await freshDatabaseSession.lock();
+      }
+      await freshDirectory.delete(recursive: true);
+    }
+  });
   test('rejects a modified authentication tag without changing local data',
       () async {
     await repository.createEntry(
