@@ -196,8 +196,8 @@ void main() {
     final Map<String, dynamic> envelope =
         jsonDecode(await backupFile.readAsString()) as Map<String, dynamic>;
     final String mac = envelope['mac'] as String;
-    envelope['mac'] = mac.substring(0, mac.length - 1) +
-        (mac.endsWith('A') ? 'B' : 'A');
+    envelope['mac'] = (mac.startsWith('A') ? 'B' : 'A') +
+        mac.substring(1);
     await backupFile.writeAsString(jsonEncode(envelope), flush: true);
 
     await expectLater(
