@@ -75,8 +75,11 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
 
   Future<void> _createBackup() async {
     if (_backupWorking) return;
-    final String suggestedName =
-        'Dayfold-Backup-${DateTime.now().toUtc().toIso8601String().replaceAll(':', '-')}.dayfold-backup';
+    final String timestamp = DateTime.now()
+        .toUtc()
+        .toIso8601String()
+        .replaceAll(':', '-');
+    final String suggestedName = 'Dayfold-Backup-$timestamp.dayfold-backup';
     String? destinationPath;
 
     if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
