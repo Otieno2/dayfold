@@ -1,18 +1,21 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/vault/local_vault_controller.dart';
 import '../features/today/presentation/today_screen.dart';
 import 'theme/dayfold_theme.dart';
 
 final class DayfoldApp extends StatelessWidget {
-  const DayfoldApp({super.key});
+  const DayfoldApp({super.key, required this.controller});
 
-  static final GoRouter _router = GoRouter(
+  final LocalVaultController controller;
+
+  late final GoRouter _router = GoRouter(
     routes: <RouteBase>[
       GoRoute(
         path: '/',
         builder: (BuildContext context, GoRouterState state) {
-          return const TodayScreen();
+          return TodayScreen(controller: controller);
         },
       ),
     ],
