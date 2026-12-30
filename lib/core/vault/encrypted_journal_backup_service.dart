@@ -100,22 +100,18 @@ final class EncryptedJournalBackupService {
       throw StateError('This journal is too large for the current backup format.');
     }
 
-    final Uint8List backupKey = await _vaultSession.derivePurposeKey(
-      purpose: 'backups',
-    );
+    Uint8List? backupKey;
     try {
+      backupKey = await _vaultSession.derivePurposeKey(purpose: 'backups');
       final SecretBox encrypted = await _cipher.encrypt(
         clearBytes,
         secretKey: SecretKey(backupKey),
-        aad: _associatedData(vaultId, createdAtText, rows.length),
+        aad: _associatedData(),
       );
       final Uint8List fileBytes = Uint8List.fromList(
         utf8.encode(
           jsonEncode(<String, Object?>{
             'formatVersion': _formatVersion,
-            'vaultId': vaultId,
-            'createdAt': createdAtText,
-            'entryCount': rows.length,
             'cipher': _cipherName,
             'nonce': _encode(encrypted.nonce),
             'cipherText': _encode(encrypted.cipherText),
@@ -135,7 +131,7 @@ final class EncryptedJournalBackupService {
         fileBytes.fillRange(0, fileBytes.length, 0);
       }
     } finally {
-      backupKey.fillRange(0, backupKey.length, 0);
+      backupKey?.fillRange(0, backupKey.length, 0);
       clearBytes.fillRange(0, clearBytes.length, 0);
     }
 
@@ -169,6 +165,10 @@ final class EncryptedJournalBackupService {
     }
 
     final Uint8List fileBytes = await source.readAsBytes();
+    if (fileBytes.length > _maximumBackupFileBytes) {
+      fileBytes.fillRange(0, fileBytes.length, 0);
+      throw const FormatException('The backup file has an unsupported size.');
+    }
     Map<String, Object?> envelope;
     try {
       final Object? decoded = jsonDecode(utf8.decode(fileBytes));
@@ -184,19 +184,11 @@ final class EncryptedJournalBackupService {
       fileBytes.fillRange(0, fileBytes.length, 0);
     }
 
-    final String vaultId = _readString(envelope['vaultId'], 'vault identifier');
-    if (!_vaultIdPattern.hasMatch(vaultId) || vaultId != activeVaultId) {
-      throw const FormatException(
-        'This backup belongs to a different vault and cannot be restored here.',
-      );
-    }
     if (envelope['formatVersion'] != _formatVersion ||
         envelope['cipher'] != _cipherName) {
       throw const FormatException('This Dayfold backup format is not supported.');
     }
 
-    final String createdAtText = _readTimestamp(envelope['createdAt']);
-    final int entryCount = _readCount(envelope['entryCount']);
     final List<int> nonce = _decode(
       envelope['nonce'],
       field: 'nonce',
@@ -223,7 +215,7 @@ final class EncryptedJournalBackupService {
           await _cipher.decrypt(
             SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
             secretKey: SecretKey(backupKey),
-            aad: _associatedData(vaultId, createdAtText, entryCount),
+            aad: _associatedData(),
           ),
         );
       } catch (_) {
@@ -246,6 +238,8 @@ final class EncryptedJournalBackupService {
         throw const FormatException('The encrypted backup contents are invalid.');
       }
       final Map<String, Object?> payload = Map<String, Object?>.from(decoded);
+      final String createdAtText = _readTimestamp(payload['createdAt']);
+      final int entryCount = _readCount(payload['entryCount']);
       final List<JournalEntriesCompanion> restoredRows = _parsePayload(
         payload,
         expectedVaultId: activeVaultId,
@@ -389,11 +383,8 @@ final class EncryptedJournalBackupService {
     return value;
   }
 
-  static List<int> _associatedData(
-    String vaultId,
-    String createdAt,
-    int entryCount,
-  ) => utf8.encode('dayfold:journal-backup:v1:$vaultId:$createdAt:$entryCount');
+  static List<int> _associatedData() =>
+      utf8.encode('dayfold:journal-backup:v1');
 
   static String _encode(List<int> bytes) =>
       base64Url.encode(bytes).replaceAll('=', '');
