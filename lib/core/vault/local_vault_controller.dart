@@ -248,13 +248,16 @@ final class LocalVaultController extends ChangeNotifier {
 
   Future<void> lock() async {
     _ensureSessionServices();
-    if (_databaseSession!.isOpen) {
-      await _databaseSession!.lock();
-    } else if (_vaultSession!.isUnlocked) {
-      _vaultSession!.lock();
+    try {
+      if (_databaseSession!.isOpen) {
+        await _databaseSession!.lock();
+      } else if (_vaultSession!.isUnlocked) {
+        _vaultSession!.lock();
+      }
+    } finally {
+      _journalRepository = null;
+      _setStatus(LocalVaultStatus.locked);
     }
-    _journalRepository = null;
-    _setStatus(LocalVaultStatus.locked);
   }
 
   void clearError() {
