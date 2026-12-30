@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../journal/encrypted_journal_repository.dart';
+import 'encrypted_journal_backup_service.dart';
 import '../vault/device_vault_key_store.dart';
 import '../vault/vault_database_session.dart';
 import '../vault/vault_recovery_service.dart';
@@ -62,6 +63,7 @@ final class LocalVaultController extends ChangeNotifier {
   VaultSessionManager? _vaultSession;
   VaultDatabaseSession? _databaseSession;
   EncryptedJournalRepository? _journalRepository;
+  EncryptedJournalBackupService? _backupService;
 
   bool get isReady => _status == LocalVaultStatus.ready;
   String? get activeVaultId => _profile?.vaultId;
@@ -254,6 +256,34 @@ final class LocalVaultController extends ChangeNotifier {
     _setStatus(LocalVaultStatus.ready);
   }
 
+  /// Creates an encrypted snapshot of the current local journal.
+  Future<JournalBackupSummary> createJournalBackup({
+    required String destinationPath,
+  }) async {
+    if (!isReady || _backupService == null) {
+      throw StateError('Unlock the vault before creating a backup.');
+    }
+    return _backupService!.exportToFile(destinationPath: destinationPath);
+  }
+
+  /// Restores a previously exported encrypted snapshot into this vault.
+  ///
+  /// The backup is fully authenticated and validated before its rows replace
+  /// the current journal inside a single database transaction.
+  Future<JournalBackupSummary> restoreJournalBackup({
+    required String sourcePath,
+  }) async {
+    if (!isReady || _backupService == null) {
+      throw StateError('Unlock the vault before restoring a backup.');
+    }
+    final JournalBackupSummary summary = await _backupService!.restoreFromFile(
+      sourcePath: sourcePath,
+    );
+    _importedKeyWithoutLocalDatabase = false;
+    notifyListeners();
+    return summary;
+  }
+
   Future<void> lock() async {
     _ensureSessionServices();
     try {
@@ -284,6 +314,10 @@ final class LocalVaultController extends ChangeNotifier {
     );
     _databaseSession = VaultDatabaseSession(
       databaseFile: _databaseFile!,
+      vaultSession: _vaultSession!,
+    );
+    _backupService = EncryptedJournalBackupService(
+      databaseSession: _databaseSession!,
       vaultSession: _vaultSession!,
     );
   }
