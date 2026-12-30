@@ -10,6 +10,7 @@ part 'dayfold_database.g.dart';
 /// The database key must be a 32-byte purpose-derived key encoded as unpadded
 /// base64url (43 characters). It must be obtained from the vault/key manager;
 /// this class must not generate, persist or log key material.
+@DataClassName('JournalEntryRow')
 class JournalEntries extends Table {
   TextColumn get id => text()();
 

@@ -1,201 +1,52 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../../../core/vault/local_vault_controller.dart';
+import '../../journal/presentation/journal_home_screen.dart';
 
 class TodayScreen extends StatelessWidget {
-  const TodayScreen({super.key});
+  const TodayScreen({super.key, required this.controller});
+
+  final LocalVaultController controller;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final DateTime now = DateTime.now();
-    final String dateLabel = _formatDate(now);
-
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final bool wideLayout = constraints.maxWidth >= 760;
-            final double horizontalPadding = constraints.maxWidth >= 1100
-                ? 56
-                : 24;
-
-            return Row(
-              children: <Widget>[
-                if (wideLayout) const _DesktopRail(),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 920),
-                      child: CustomScrollView(
-                        slivers: <Widget>[
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              horizontalPadding,
-                              28,
-                              horizontalPadding,
-                              36,
-                            ),
-                            sliver: SliverList.list(
-                              children: <Widget>[
-                                _Header(dateLabel: dateLabel),
-                                const SizedBox(height: 40),
-                                Text(
-                                  'A quiet place for your thoughts.',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: -0.7,
-                                      ),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  'Your journal starts with a space that is yours.',
-                                  style: Theme.of(context).textTheme.bodyLarge
-                                      ?.copyWith(
-                                        color: colors.onSurfaceVariant,
-                                        height: 1.5,
-                                      ),
-                                ),
-                                const SizedBox(height: 28),
-                                const _FoundationNotice(),
-                                const SizedBox(height: 24),
-                                const _PrincipleCard(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    const List<String> weekdays = <String>[
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    const List<String> months = <String>[
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-
-    return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}';
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.dateLabel});
-
-  final String dateLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-
-    return Row(
-      children: <Widget>[
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: colors.primary,
-            borderRadius: BorderRadius.circular(14),
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (BuildContext context, Widget? child) {
+        return switch (controller.status) {
+          LocalVaultStatus.initializing => const _LoadingScreen(),
+          LocalVaultStatus.needsSetup => _CreateVaultScreen(
+            controller: controller,
           ),
-          alignment: Alignment.center,
-          child: Text(
-            'D.',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: colors.onPrimary,
-              fontWeight: FontWeight.w700,
-            ),
+          LocalVaultStatus.needsRecoveryExport => _RecoveryExportScreen(
+            controller: controller,
           ),
-        ),
-        const SizedBox(width: 13),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Dayfold',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              Text(
-                dateLabel,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-        Icon(
-          Icons.lock_outline_rounded,
-          color: colors.onSurfaceVariant,
-          semanticLabel: 'Privacy-focused journal',
-        ),
-      ],
+          LocalVaultStatus.locked => _UnlockScreen(controller: controller),
+          LocalVaultStatus.ready => JournalHomeScreen(controller: controller),
+          LocalVaultStatus.error => _ErrorScreen(controller: controller),
+        };
+      },
     );
   }
 }
 
-class _FoundationNotice extends StatelessWidget {
-  const _FoundationNotice();
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen();
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return const Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.edit_note_rounded, size: 30, color: colors.primary),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'A new page, soon.',
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    'The application shell is in place. The encrypted local vault '
-                    'and writing experience are the next engineering milestones.',
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: colors.onSurfaceVariant, height: 1.5),
-                  ),
-                ],
-              ),
-            ),
+            CircularProgressIndicator(),
+            SizedBox(height: 18),
+            Text('Opening your private journal…'),
           ],
         ),
       ),
@@ -203,94 +54,534 @@ class _FoundationNotice extends StatelessWidget {
   }
 }
 
-class _PrincipleCard extends StatelessWidget {
-  const _PrincipleCard();
+class _CreateVaultScreen extends StatefulWidget {
+  const _CreateVaultScreen({required this.controller});
+
+  final LocalVaultController controller;
+
+  @override
+  State<_CreateVaultScreen> createState() => _CreateVaultScreenState();
+}
+
+class _CreateVaultScreenState extends State<_CreateVaultScreen> {
+  final TextEditingController _passphrase = TextEditingController();
+  final TextEditingController _confirmation = TextEditingController();
+  bool _working = false;
+
+  @override
+  void dispose() {
+    _passphrase.dispose();
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  Future<void> _createVault() async {
+    if (_passphrase.text.runes.length < 12) {
+      _showMessage('Use a recovery passphrase of at least 12 characters.');
+      return;
+    }
+    if (_passphrase.text != _confirmation.text) {
+      _showMessage('The recovery passphrases do not match.');
+      return;
+    }
+
+    setState(() => _working = true);
+    try {
+      final String recoveryPhrase = _passphrase.text;
+      _passphrase.clear();
+      _confirmation.clear();
+      await widget.controller.createVault(recoveryPassphrase: recoveryPhrase);
+      if (!mounted) return;
+      await _saveRecoveryFile(context, widget.controller);
+    } catch (error) {
+      if (mounted) _showMessage(error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(Icons.spa_outlined, color: colors.onPrimaryContainer, size: 26),
-          const SizedBox(height: 18),
-          Text(
-            'Your thoughts belong to you.',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: colors.onPrimaryContainer,
-              fontWeight: FontWeight.w600,
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const _BrandMark(),
+                  const SizedBox(height: 52),
+                  Text(
+                    'A space that is yours.',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Create your local vault to begin writing. Your journal '
+                    'stays on this device and works without an account.',
+                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    'Create a recovery passphrase',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _passphrase,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      labelText: 'Recovery passphrase',
+                      helperText: 'At least 12 characters. You will need it to recover your vault key.',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _confirmation,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      labelText: 'Confirm recovery passphrase',
+                    ),
+                    onSubmitted: (_) => _working ? null : _createVault(),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _working ? null : _createVault,
+                      icon: _working
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.lock_open_rounded),
+                      label: Text(
+                        _working ? 'Creating vault…' : 'Create my vault',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Keep this passphrase safe. Dayfold does not know it and '
+                    'cannot reset it for you.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Dayfold is being built around privacy, local ownership and the '
-            'freedom to choose where your journal is backed up.',
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: colors.onPrimaryContainer, height: 1.5),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _DesktopRail extends StatelessWidget {
-  const _DesktopRail();
+class _RecoveryExportScreen extends StatefulWidget {
+  const _RecoveryExportScreen({required this.controller});
+
+  final LocalVaultController controller;
+
+  @override
+  State<_RecoveryExportScreen> createState() => _RecoveryExportScreenState();
+}
+
+class _RecoveryExportScreenState extends State<_RecoveryExportScreen> {
+  bool _working = false;
+
+  Future<void> _export() async {
+    setState(() => _working = true);
+    try {
+      await _saveRecoveryFile(context, widget.controller);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const _BrandMark(),
+                  const SizedBox(height: 44),
+                  Icon(
+                    Icons.key_rounded,
+                    size: 42,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Save your recovery key',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Save the recovery file somewhere separate from this '
+                    'device. It contains the encrypted key material needed '
+                    'to recover your vault.',
+                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      'Important: this file is a recovery key, not a backup '
+                      'of your journal entries. Encrypted journal backup and '
+                      'cross-device sync are not implemented yet.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onTertiaryContainer,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _working ? null : _export,
+                      icon: _working
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save_alt_rounded),
+                      label: Text(
+                        _working
+                            ? 'Saving recovery file…'
+                            : 'Save recovery file',
+                      ),
+                    ),
+                  ),
+                  if (widget.controller.recoveryFilePath
+                      case final String path) ...<Widget>[
+                    const SizedBox(height: 14),
+                    SelectableText(
+                      'Saved to: $path',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UnlockScreen extends StatefulWidget {
+  const _UnlockScreen({required this.controller});
+
+  final LocalVaultController controller;
+
+  @override
+  State<_UnlockScreen> createState() => _UnlockScreenState();
+}
+
+class _UnlockScreenState extends State<_UnlockScreen> {
+  final TextEditingController _passphrase = TextEditingController();
+  bool _working = false;
+
+  @override
+  void dispose() {
+    _passphrase.dispose();
+    super.dispose();
+  }
+
+  Future<void> _unlockDevice() async {
+    setState(() => _working = true);
+    try {
+      await widget.controller.unlockWithDeviceKey();
+    } catch (error) {
+      _showMessage(error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _importRecoveryFile() async {
+    if (_passphrase.text.runes.length < 12) {
+      _showMessage('Enter the recovery passphrase first.');
+      return;
+    }
+
+    setState(() => _working = true);
+    try {
+      const XTypeGroup typeGroup = XTypeGroup(
+        label: 'Dayfold recovery file',
+        extensions: <String>['json'],
+      );
+      final XFile? file = await openFile(
+        acceptedTypeGroups: <XTypeGroup>[typeGroup],
+      );
+      if (file == null) return;
+
+      final String recoveryPhrase = _passphrase.text;
+      _passphrase.clear();
+      await widget.controller.unlockWithRecoveryFile(
+        envelopeJson: await file.readAsString(),
+        recoveryPassphrase: recoveryPhrase,
+      );
+    } catch (error) {
+      _showMessage(error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const _BrandMark(),
+                  const SizedBox(height: 52),
+                  Text(
+                    'Welcome back.',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Your local vault is locked. Unlock it with this device or '
+                    'use your recovery file.',
+                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _working ? null : _unlockDevice,
+                      icon: const Icon(Icons.fingerprint_rounded),
+                      label: const Text('Unlock this device'),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  const Divider(),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Recover with your key file',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _passphrase,
+                    obscureText: true,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      labelText: 'Recovery passphrase',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _working ? null : _importRecoveryFile,
+                      icon: const Icon(Icons.file_open_outlined),
+                      label: const Text('Choose recovery file'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'The recovery file contains the key, not the journal '
+                    'database. On a new installation it will unlock an empty '
+                    'journal until encrypted data backup is available.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorScreen extends StatelessWidget {
+  const _ErrorScreen({required this.controller});
+
+  final LocalVaultController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const _BrandMark(),
+                  const SizedBox(height: 42),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 40,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Dayfold could not open your vault.',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    controller.errorMessage ??
+                        'An unknown storage error occurred.',
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: controller.initialize,
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-
-    return Container(
-      width: 220,
-      decoration: BoxDecoration(
-        border: Border(right: BorderSide(color: colors.outlineVariant)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 28, 16, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'D.  Dayfold',
-            style: Theme.of(context).textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 42,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.primary,
+            borderRadius: BorderRadius.circular(13),
           ),
-          const SizedBox(height: 36),
-          Container(
-            decoration: BoxDecoration(
-              color: colors.secondaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-            child: Row(
-              children: <Widget>[
-                Icon(Icons.today_outlined, color: colors.onSecondaryContainer),
-                const SizedBox(width: 12),
-                Text(
-                  'Today',
-                  style: TextStyle(
-                    color: colors.onSecondaryContainer,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+          child: Text(
+            'D.',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: colors.onPrimary,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const Spacer(),
-          Text(
-            'LOCAL-FIRST JOURNAL',
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: colors.onSurfaceVariant, letterSpacing: 1.1),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          'Dayfold',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
     );
   }
+}
+
+Future<void> _saveRecoveryFile(
+  BuildContext context,
+  LocalVaultController controller,
+) async {
+  final String suggestedName =
+      'Dayfold-Recovery-${controller.activeVaultId}.json';
+  String? path;
+
+  if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+    const XTypeGroup typeGroup = XTypeGroup(
+      label: 'Dayfold recovery file',
+      extensions: <String>['json'],
+      mimeTypes: <String>['application/json'],
+    );
+    final FileSaveLocation? location = await getSaveLocation(
+      acceptedTypeGroups: <XTypeGroup>[typeGroup],
+      suggestedName: suggestedName,
+    );
+    path = location?.path;
+  } else {
+    final Directory? downloads = await getDownloadsDirectory();
+    if (downloads == null) {
+      throw StateError(
+        'A Downloads directory is not available on this device.',
+      );
+    }
+    path = '${downloads.path}${Platform.pathSeparator}$suggestedName';
+  }
+
+  if (path == null) return;
+  await controller.exportRecoveryEnvelope(destinationPath: path);
 }

@@ -48,6 +48,17 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      # API 35 forces Android Emulator to allocate a 6 GB userdata partition.
+      # Reclaim unused hosted-runner toolchains so its 1.2x safety check passes.
+      - name: Reclaim runner disk space for Android emulator
+        run: |
+          echo "Disk space before cleanup:"
+          df -h "$HOME"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          sudo apt-get clean
+          echo "Disk space after cleanup:"
+          df -h "$HOME"
+
       - name: Run native secure-storage test on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -55,7 +66,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
-          disk-size: 4G
+          disk-size: 6G
           disable-animations: true
           script: flutter test integration_test/native_secure_storage_test.dart -d emulator-5554
 
