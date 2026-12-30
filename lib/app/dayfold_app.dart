@@ -6,7 +6,7 @@ import '../features/today/presentation/today_screen.dart';
 import 'theme/dayfold_theme.dart';
 
 final class DayfoldApp extends StatelessWidget {
-  const DayfoldApp({super.key, required this.controller});
+  DayfoldApp({super.key, required this.controller});
 
   final LocalVaultController controller;
 
