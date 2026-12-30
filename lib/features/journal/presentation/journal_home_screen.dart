@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../core/journal/journal_entry.dart';
 import '../../../core/vault/local_vault_controller.dart';
@@ -16,6 +20,7 @@ class JournalHomeScreen extends StatefulWidget {
 class _JournalHomeScreenState extends State<JournalHomeScreen> {
   List<JournalEntry> _entries = <JournalEntry>[];
   bool _loading = true;
+  bool _backupWorking = false;
   String? _error;
 
   @override
@@ -68,6 +73,121 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
     if (saved == true) await _loadEntries();
   }
 
+  Future<void> _createBackup() async {
+    if (_backupWorking) return;
+    final String timestamp = DateTime.now()
+        .toUtc()
+        .toIso8601String()
+        .replaceAll(':', '-');
+    final String suggestedName = 'Dayfold-Backup-$timestamp.dayfold-backup';
+    String? destinationPath;
+
+    if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+      final XTypeGroup backupType = Platform.isWindows
+          ? const XTypeGroup(
+              label: 'Dayfold encrypted backup',
+              extensions: <String>['dayfold-backup'],
+            )
+          : const XTypeGroup(
+              label: 'Dayfold encrypted backup',
+              extensions: <String>['dayfold-backup'],
+              mimeTypes: <String>['application/json'],
+            );
+      final FileSaveLocation? location = await getSaveLocation(
+        acceptedTypeGroups: <XTypeGroup>[backupType],
+        suggestedName: suggestedName,
+      );
+      destinationPath = location?.path;
+    } else {
+      final Directory? downloads = await getDownloadsDirectory();
+      if (downloads == null) {
+        _showMessage('A Downloads directory is not available on this device.');
+        return;
+      }
+      destinationPath = '${downloads.path}${Platform.pathSeparator}$suggestedName';
+    }
+
+    if (destinationPath == null) return;
+    setState(() => _backupWorking = true);
+    try {
+      final summary = await widget.controller.createJournalBackup(
+        destinationPath: destinationPath,
+      );
+      _showMessage(
+        'Encrypted backup saved with ${summary.entryCount} journal records.',
+      );
+    } catch (error) {
+      _showMessage('Backup failed: $error');
+    } finally {
+      if (mounted) setState(() => _backupWorking = false);
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    if (_backupWorking) return;
+    final XTypeGroup backupType = Platform.isWindows
+        ? const XTypeGroup(
+            label: 'Dayfold encrypted backup',
+            extensions: <String>['dayfold-backup'],
+          )
+        : const XTypeGroup(
+            label: 'Dayfold encrypted backup',
+            extensions: <String>['dayfold-backup'],
+            mimeTypes: <String>['application/json'],
+          );
+    final XFile? selected = await openFile(
+      acceptedTypeGroups: <XTypeGroup>[backupType],
+    );
+    if (selected == null || !mounted) return;
+
+    final bool confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) => AlertDialog(
+            title: const Text('Replace this journal with the backup?'),
+            content: const Text(
+              'Dayfold will authenticate and validate the backup first. If it '
+              'is valid, all current journal records will be replaced by the '
+              'records in that snapshot. Keep your separate recovery JSON file '
+              'as well; this backup does not replace the recovery key.',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Restore backup'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!mounted || !confirmed) return;
+
+    setState(() => _backupWorking = true);
+    try {
+      final summary = await widget.controller.restoreJournalBackup(
+        sourcePath: selected.path,
+      );
+      await _loadEntries();
+      _showMessage(
+        'Restored ${summary.entryCount} journal records from the backup.',
+      );
+    } catch (error) {
+      _showMessage('Restore failed: $error');
+    } finally {
+      if (mounted) setState(() => _backupWorking = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _deleteEntry(JournalEntry entry) async {
     final bool confirmed =
         await showDialog<bool>(
@@ -113,9 +233,27 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
       appBar: AppBar(
         title: const Text('Dayfold'),
         actions: <Widget>[
+          PopupMenuButton<String>(
+            enabled: !_backupWorking,
+            tooltip: 'Journal backup actions',
+            onSelected: (String action) {
+              if (action == 'backup') _createBackup();
+              if (action == 'restore') _restoreBackup();
+            },
+            itemBuilder: (BuildContext context) => const <PopupMenuEntry<String>>[
+              PopupMenuItem<String>(
+                value: 'backup',
+                child: Text('Create encrypted backup'),
+              ),
+              PopupMenuItem<String>(
+                value: 'restore',
+                child: Text('Restore from backup'),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: 'Lock vault',
-            onPressed: () async {
+            onPressed: _backupWorking ? null : () async {
               try {
                 await widget.controller.lock();
               } catch (error) {
@@ -131,7 +269,7 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createEntry,
+        onPressed: _backupWorking ? null : _createEntry,
         icon: const Icon(Icons.edit_rounded),
         label: const Text('New entry'),
       ),
@@ -195,8 +333,8 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
                               child: Text(
                                 'The recovery key was imported, but no local '
                                 'journal database was found on this installation. '
-                                'This journal starts empty. A separate encrypted '
-                                'data backup is not available yet.',
+                                'The journal starts empty until you choose Restore '
+                                'from backup in the menu and select a matching backup.',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: colors.onTertiaryContainer,
                                   height: 1.4,

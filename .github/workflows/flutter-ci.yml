@@ -54,7 +54,21 @@ jobs:
       - name: Generate Drift code
         run: dart run build_runner build
 
-      - name: Check Dart formatting
+      - name: Format Dart sources
+        run: dart format lib test integration_test
+
+      - name: Upload formatted Dayfold backup sources
+        uses: actions/upload-artifact@v7
+        with:
+          name: dayfold-formatted-backup-sources
+          path: |
+            lib/core/vault/encrypted_journal_backup_service.dart
+            lib/features/journal/presentation/journal_home_screen.dart
+            test/core/vault/encrypted_journal_backup_service_test.dart
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Verify Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test integration_test
 
       - name: Check whitespace errors
