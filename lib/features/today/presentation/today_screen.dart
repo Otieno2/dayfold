@@ -562,11 +562,16 @@ Future<void> _saveRecoveryFile(
   String? path;
 
   if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
-    const XTypeGroup typeGroup = XTypeGroup(
-      label: 'Dayfold recovery file',
-      extensions: <String>['json'],
-      mimeTypes: <String>['application/json'],
-    );
+    final XTypeGroup typeGroup = Platform.isWindows
+        ? const XTypeGroup(
+            label: 'Dayfold recovery file',
+            extensions: <String>['json'],
+          )
+        : const XTypeGroup(
+            label: 'Dayfold recovery file',
+            extensions: <String>['json'],
+            mimeTypes: <String>['application/json'],
+          );
     final FileSaveLocation? location = await getSaveLocation(
       acceptedTypeGroups: <XTypeGroup>[typeGroup],
       suggestedName: suggestedName,
