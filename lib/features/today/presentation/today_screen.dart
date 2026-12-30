@@ -87,8 +87,11 @@ class _CreateVaultScreenState extends State<_CreateVaultScreen> {
 
     setState(() => _working = true);
     try {
+      final String recoveryPhrase = _passphrase.text;
+      _passphrase.clear();
+      _confirmation.clear();
       await widget.controller.createVault(
-        recoveryPassphrase: _passphrase.text,
+        recoveryPassphrase: recoveryPhrase,
       );
       if (!mounted) return;
       await _saveRecoveryFile(context, widget.controller);
@@ -358,9 +361,11 @@ class _UnlockScreenState extends State<_UnlockScreen> {
       );
       if (file == null) return;
 
+      final String recoveryPhrase = _passphrase.text;
+      _passphrase.clear();
       await widget.controller.unlockWithRecoveryFile(
         envelopeJson: await file.readAsString(),
-        recoveryPassphrase: _passphrase.text,
+        recoveryPassphrase: recoveryPhrase,
       );
     } catch (error) {
       _showMessage(error.toString());
