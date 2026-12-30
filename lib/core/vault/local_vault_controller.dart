@@ -78,6 +78,7 @@ final class LocalVaultController extends ChangeNotifier {
   }
 
   Future<void> initialize() async {
+    _errorMessage = null;
     _setStatus(LocalVaultStatus.initializing);
     try {
       final Directory supportDirectory = await _supportDirectoryProvider();
