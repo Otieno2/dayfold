@@ -354,7 +354,6 @@ class _UnlockScreenState extends State<_UnlockScreen> {
       const XTypeGroup typeGroup = XTypeGroup(
         label: 'Dayfold recovery file',
         extensions: <String>['json'],
-        mimeTypes: <String>['application/json'],
       );
       final XFile? file = await openFile(
         acceptedTypeGroups: <XTypeGroup>[typeGroup],
