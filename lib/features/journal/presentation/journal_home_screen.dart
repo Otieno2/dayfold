@@ -119,7 +119,7 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
               try {
                 await widget.controller.lock();
               } catch (error) {
-                if (mounted) {
+                if (context.mounted) {
                   ScaffoldMessenger.of(context)
                       .showSnackBar(SnackBar(content: Text(error.toString())));
                 }
