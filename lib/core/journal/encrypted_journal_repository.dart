@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:drift/drift.dart';
 
 import '../database/dayfold_database.dart';
 import '../vault/vault_database_session.dart';
