@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dayfold/core/vault/device_vault_key_store.dart';
@@ -22,7 +21,9 @@ void main() {
   });
 
   tearDown(() async {
-    if (controller.isReady) {
+    if (controller.status != LocalVaultStatus.needsSetup &&
+        controller.status != LocalVaultStatus.initializing &&
+        controller.status != LocalVaultStatus.error) {
       await controller.lock();
     }
     controller.dispose();
