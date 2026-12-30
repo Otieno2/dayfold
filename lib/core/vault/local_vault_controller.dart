@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../database/dayfold_database.dart';
 import '../journal/encrypted_journal_repository.dart';
 import '../vault/device_vault_key_store.dart';
 import '../vault/vault_database_session.dart';
