@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:dayfold/app/dayfold_app.dart';
 import 'package:dayfold/core/vault/device_vault_key_store.dart';
 import 'package:dayfold/core/vault/local_vault_controller.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -31,9 +30,7 @@ void main() {
   testWidgets('shows working local vault setup instead of a static shell', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(home: DayfoldApp(controller: controller)),
-    );
+    await tester.pumpWidget(DayfoldApp(controller: controller));
     await tester.pumpAndSettle();
 
     expect(find.text('A space that is yours.'), findsOneWidget);
