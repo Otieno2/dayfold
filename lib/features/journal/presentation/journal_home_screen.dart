@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/journal/journal_entry.dart';
 import '../../../core/vault/local_vault_controller.dart';
@@ -91,7 +91,7 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
           ),
         ) ??
         false;
-    if (!confirmed) return;
+    if (!mounted || !confirmed) return;
 
     try {
       await widget.controller.journalRepository.deleteEntry(entryId: entry.id);
@@ -240,7 +240,7 @@ class _JournalHomeScreenState extends State<JournalHomeScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
                       sliver: SliverList.separated(
                         itemCount: _entries.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (BuildContext context, int index) {
                           final JournalEntry entry = _entries[index];
                           return Card(
