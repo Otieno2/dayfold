@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart';
@@ -17,11 +16,10 @@ import 'journal_entry.dart';
 /// authenticated ciphertext envelope.
 final class EncryptedJournalRepository {
   EncryptedJournalRepository({
-    required VaultDatabaseSession databaseSession,
-    required VaultSessionManager vaultSession,
+    required this._databaseSession,
+    required this._vaultSession,
     Xchacha20? cipher,
-  }) : _databaseSession = databaseSession,
-       _vaultSession = vaultSession,
+  }) :
        _cipher = cipher ?? Xchacha20.poly1305Aead();
 
   static const int _payloadVersion = 1;
