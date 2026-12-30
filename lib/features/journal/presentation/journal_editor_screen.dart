@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/journal/journal_entry.dart';
 import '../../../core/vault/local_vault_controller.dart';
