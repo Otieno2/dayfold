@@ -43,17 +43,18 @@
 
 ## Phase 1 — Offline journal MVP
 
-**Status: first functional slice in review.**
+**Status: local journal MVP implemented; encrypted backup/restore is in a separate validation increment.**
 
-- Implemented in the current development increment: local vault onboarding, recovery-key export, device-key unlock, encrypted entry create/read/edit and soft delete.
+- Implemented in the merged local-journal increment: local vault onboarding, recovery-key export, device-key unlock, encrypted entry create/read/edit and soft delete.
 - Entry titles and bodies are encrypted with an entry-specific authenticated-encryption envelope before being written to Drift.
-- Journal database and vault profile use the platform application-support directory; device keys remain in OS secure storage.
+- The journal database and vault profile use the platform application-support directory; device keys remain in OS secure storage.
 - The editor currently uses explicit Save. Autosave and crash-safe draft recovery are not implemented.
-- Local search, tags, calendar history, attachments and encrypted database backup/restore remain outstanding.
-- The recovery JSON contains the wrapped vault key only. It is not a copy of journal entries; importing it on a clean installation without the encrypted database opens an empty journal.
-- No cloud service or network connection is required by this slice.
+- The current backup/restore increment adds a versioned encrypted snapshot of the journal rows, including deleted-entry markers, plus authenticated restore after validation. It is being tested separately and is not yet part of the merged release.
+- Local search, tags, calendar history, attachments, trash restore UI and entry-level export/import remain outstanding.
+- The recovery JSON still contains only the wrapped vault key. It is not a copy of journal entries. A new installation needs both the recovery JSON and a separate encrypted journal backup to recover the key and restore journal data.
+- No cloud service or network connection is required by the local journal or backup workflow.
 
-**Remaining exit criteria:** transactional autosave/draft recovery, search, tags, calendar, entry export/import, encrypted database backup/restore, platform runtime coverage and an end-to-end offline acceptance test.
+**Remaining exit criteria:** transactional autosave/draft recovery, search, tags, calendar, attachment support, trash/restore UI, entry-level export/import, native database runtime coverage on every target and an end-to-end offline acceptance test.
 
 ## Phase 2 — BYOC cloud foundation
 
