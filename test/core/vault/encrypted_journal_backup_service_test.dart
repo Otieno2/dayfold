@@ -159,21 +159,61 @@ void main() {
       title: 'Keep this journal',
       body: 'A different vault must not overwrite this data.',
     );
-    await backupService.exportToFile(destinationPath: backupFile.path);
 
-    final Map<String, dynamic> envelope =
-        jsonDecode(await backupFile.readAsString()) as Map<String, dynamic>;
-    envelope['vaultId'] = 'another_vault_id';
-    await backupFile.writeAsString(jsonEncode(envelope), flush: true);
-
-    await expectLater(
-      backupService.restoreFromFile(sourcePath: backupFile.path),
-      throwsA(isA<FormatException>()),
+    final Directory foreignDirectory = await Directory.systemTemp.createTemp(
+      'dayfold-foreign-backup-',
+    );
+    final File foreignDatabaseFile = File(foreignDirectory.path + '/journal.db');
+    final File foreignBackupFile = File(foreignDirectory.path + '/foreign.dayfold-backup');
+    final VaultSessionManager foreignVaultSession = VaultSessionManager(
+      recoveryService: VaultRecoveryService(),
+      deviceKeyStore: DeviceVaultKeyStore(
+        keyValueStore: _MemorySecureKeyValueStore(),
+      ),
+    );
+    final VaultDatabaseSession foreignDatabaseSession = VaultDatabaseSession(
+      databaseFile: foreignDatabaseFile,
+      vaultSession: foreignVaultSession,
     );
 
-    final entries = await repository.listEntries();
-    expect(entries, hasLength(1));
-    expect(entries.single.title, 'Keep this journal');
+    try {
+      await foreignVaultSession.createVault(
+        vaultId: 'another_backup_test_vault',
+        recoveryPassphrase: 'a different backup recovery phrase',
+      );
+      await foreignDatabaseSession.openForActiveVault();
+      final EncryptedJournalRepository foreignRepository =
+          EncryptedJournalRepository(
+            databaseSession: foreignDatabaseSession,
+            vaultSession: foreignVaultSession,
+          );
+      final EncryptedJournalBackupService foreignBackupService =
+          EncryptedJournalBackupService(
+            databaseSession: foreignDatabaseSession,
+            vaultSession: foreignVaultSession,
+          );
+      await foreignRepository.createEntry(
+        title: 'Foreign title',
+        body: 'This belongs to another vault.',
+      );
+      await foreignBackupService.exportToFile(
+        destinationPath: foreignBackupFile.path,
+      );
+
+      await expectLater(
+        backupService.restoreFromFile(sourcePath: foreignBackupFile.path),
+        throwsA(isA<FormatException>()),
+      );
+
+      final entries = await repository.listEntries();
+      expect(entries, hasLength(1));
+      expect(entries.single.title, 'Keep this journal');
+    } finally {
+      if (foreignDatabaseSession.isOpen || foreignVaultSession.isUnlocked) {
+        await foreignDatabaseSession.lock();
+      }
+      await foreignDirectory.delete(recursive: true);
+    }
   });
 }
 
