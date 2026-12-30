@@ -22,6 +22,8 @@ The passphrase is not stored by Dayfold. Losing the passphrase and every unlocke
 - Create, list, edit and soft-delete journal entries.
 - Lock the vault; the database is closed before the in-memory vault session is cleared.
 - Reopen the same local encrypted database after a device unlock.
+- Create a versioned encrypted journal backup using **Create encrypted backup** in the journal menu.
+- Restore a backup through **Restore from backup**. Dayfold authenticates and validates the selected backup before replacing current journal rows.
 
 Entry changes are committed when the user selects **Save**. There is no autosave or crash-recovery draft yet.
 
@@ -35,11 +37,16 @@ The application uses the platform application-support directory, with a Dayfold 
 
 The profile file contains no plaintext master key or recovery passphrase. The journal table stores opaque entry IDs, timestamps, revision/deletion metadata and an encrypted payload. Titles and bodies are encrypted together with XChaCha20-Poly1305. The envelope carries its format version, nonce, ciphertext and authentication tag; the opaque entry ID is authenticated as associated data.
 
-## Recovery-key limitation
+## Backup and recovery files
 
-The JSON recovery file contains the wrapped master vault key. **It does not contain the journal database or journal entries.**
+Dayfold has two separate files with different jobs:
 
-A recovery file can restore access to an existing matching encrypted database. On a clean installation where that database is absent, importing the recovery file creates an empty local database. Encrypted database backup, export/import and multi-device restore are separate future work and must not be implied by the key-recovery flow.
+- The recovery JSON contains the wrapped master vault key. It allows the vault key to be recovered with the recovery passphrase, but **does not contain journal entries**.
+- The `.dayfold-backup` file contains a versioned, authenticated encrypted snapshot of the local journal records. Entry payloads are encrypted already; the snapshot is encrypted again with the vault's separate backups-purpose key. Journal IDs, timestamps, revision/deletion metadata and entry ciphertext are inside the encrypted payload, not exposed as plaintext backup metadata.
+
+To restore on a fresh installation, create/import the matching vault using the recovery JSON and recovery passphrase, then select **Restore from backup** and choose the matching `.dayfold-backup` file. Restoring replaces all journal rows (including soft-deleted rows) only after the snapshot has authenticated and passed format/schema validation. The replacement is performed in one database transaction.
+
+The current backup format supports up to 50,000 records and a 64 MiB decrypted snapshot. It backs up the current journal table only; attachments, tags and other future data types are not included. It is a manual backup, not an automatic or scheduled backup. Keep the recovery JSON and encrypted backup in separate safe locations.
 
 ## Linux requirements
 
@@ -52,7 +59,8 @@ The DEB declares GTK and libsecret runtime dependencies. A user session still ne
 - Autosave and draft recovery.
 - Search, tags, calendar/history browsing and attachments.
 - Trash/restore UI.
-- Encrypted journal database backup and import.
+- Automatic/scheduled backups, backup history and selective restore.
+- Attachment backup (attachments are not implemented yet).
 - BYOC storage, synchronisation and conflict resolution.
 - Managed cloud service.
 - Independent application and cryptographic security review.
