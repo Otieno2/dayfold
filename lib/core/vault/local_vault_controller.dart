@@ -222,6 +222,14 @@ final class LocalVaultController extends ChangeNotifier {
         'replace the vault already registered on this installation.',
       );
     }
+    if (_profile != null &&
+        jsonEncode(_profile!.envelope.toJson()) !=
+            jsonEncode(envelope.toJson())) {
+      throw StateError(
+        'The recovery file does not match this installation’s saved vault '
+        'profile. The existing device key will not be replaced.',
+      );
+    }
 
     final bool databaseExisted = await _databaseFile!.exists();
     if (_databaseSession!.isOpen) {
