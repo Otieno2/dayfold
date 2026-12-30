@@ -16,7 +16,10 @@ void main() {
       'dayfold-local-vault-controller-',
     );
     secureStore = _MemorySecureKeyValueStore();
-    controller = _createController();
+    controller = _createController(
+      supportDirectory: supportDirectory,
+      secureStore: secureStore,
+    );
     await controller.initialize();
   });
 
@@ -77,7 +80,10 @@ void main() {
       expect(controller.status, LocalVaultStatus.locked);
 
       controller.dispose();
-      controller = _createController();
+      controller = _createController(
+        supportDirectory: supportDirectory,
+        secureStore: secureStore,
+      );
       await controller.initialize();
 
       expect(controller.status, LocalVaultStatus.ready);
@@ -106,7 +112,10 @@ void main() {
       final String recoveryEnvelope = await recoveryFile.readAsString();
       controller.dispose();
       secureStore = _MemorySecureKeyValueStore();
-      controller = _createController();
+      controller = _createController(
+        supportDirectory: supportDirectory,
+        secureStore: secureStore,
+      );
       await controller.initialize();
       expect(controller.status, LocalVaultStatus.locked);
 
@@ -130,11 +139,15 @@ void main() {
     expect(() => controller.journalRepository, throwsStateError);
   });
 
-  LocalVaultController _createController() => LocalVaultController(
-    supportDirectoryProvider: () async => supportDirectory,
-    secureKeyValueStore: secureStore,
-  );
-}
+ }
+
+LocalVaultController _createController({
+  required Directory supportDirectory,
+  required SecureKeyValueStore secureStore,
+}) => LocalVaultController(
+  supportDirectoryProvider: () async => supportDirectory,
+  secureKeyValueStore: secureStore,
+);
 
 final class _MemorySecureKeyValueStore implements SecureKeyValueStore {
   final Map<String, String> values = <String, String>{};
