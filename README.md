@@ -37,7 +37,7 @@ The project is in **Phase 0: technical foundation**. The Flutter shell, encrypte
 - [Project specification](docs/PROJECT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security model](docs/SECURITY.md)
-- [Device key storage](docs/DEVICE_KEY_STORAGE.md)
+- [Device key storage and native validation](docs/DEVICE_KEY_STORAGE.md)
 - [Development roadmap](docs/ROADMAP.md)
 - [Build and release process](docs/RELEASING.md)
 

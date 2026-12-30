@@ -18,7 +18,7 @@
 
 - **0A:** Flutter shell and Android, Windows and Linux package builds are in the repository. These are development builds, not public releases.
 - **0B:** encrypted SQLite selection and Linux persistence/reopen tests are implemented. Native database runtime coverage on Android and Windows remains outstanding.
-- **0C:** the recovery-envelope primitive, platform secure-storage adapter, vault session coordinator and encrypted database-session integration are implemented with tests. The current Linux CI suite exercises the real encrypted database through create, close, device unlock and fresh-install recovery. Native keyring/Keystore and encrypted-database runtime tests on Android and Windows remain outstanding; a native Linux Secret Service test and clean-install drill also remain outstanding.
+- **0C:** the recovery-envelope primitive, platform secure-storage adapter, vault session coordinator and encrypted database-session integration are implemented with tests. Linux CI exercises the encrypted database lifecycle. A dedicated workflow has been added to test secure-storage write/read/isolation/delete on an Android emulator, Windows runner and Linux GNOME Keyring; its first results are pending. Native encrypted-database runtime tests on Android and Windows, physical Android device validation and a complete clean-install acceptance drill remain outstanding.
 
 ### 0A. Repository and application shell
 - Flutter project metadata and lint configuration.

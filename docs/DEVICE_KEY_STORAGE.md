@@ -14,8 +14,9 @@ separate capabilities.
 
 `DeviceVaultKeyStore` depends on the small `SecureKeyValueStore` interface.
 Production uses `FlutterSecureKeyValueStore`, an adapter over
-`flutter_secure_storage`. Tests use an in-memory backend and never invoke a
-native platform channel.
+`flutter_secure_storage`. Unit tests use an in-memory backend and do not invoke
+a native platform channel. A dedicated integration test exercises the
+production adapter against the real platform plugin.
 
 The stored value is a 32-byte random master vault key encoded as canonical
 unpadded base64url to fit the plugin's string API. Base64 is not encryption.
@@ -118,10 +119,31 @@ The database-key string passed into Drift cannot be explicitly zeroised by Dart.
 The underlying database connection also retains its native key state until
 closed; this is why database close precedes vault locking.
 
-## Validation still required
+## Native integration validation
 
-The CI test suite verifies the adapter contract using an in-memory backend.
-Native integration tests must still write, read and delete a test key on actual
-Android, Windows and Linux hosts. Linux CI must include a Secret Service
-provider; a successful compile alone does not prove that a desktop keyring is
-available. Do not use this prototype with real private journal content.
+The dedicated `Native secure-storage integration tests` workflow runs the same
+integration test against the production plugin on three native targets:
+
+- **Android:** API 35 emulator, using the Android secure-storage implementation.
+  The generated manifest is hardened with `android:allowBackup="false"`.
+- **Windows:** Windows runner, using the plugin's Windows native implementation
+  and runner-user credential store.
+- **Linux:** actual Linux desktop app under Xvfb, with a D-Bus session and an
+  unlocked GNOME Keyring Secret Service.
+
+The test creates random 32-byte test keys and unique temporary vault IDs. It
+uses two adapter instances to verify write/read, checks that separate vault IDs
+remain isolated, deletes the test records and clears its in-memory test key
+buffers. It never calls `deleteAll()` and does not put production journal data
+or credentials into CI.
+
+A successful run will verify that the application can call the native plugin
+in these runner environments. Until all three jobs pass, native integration
+coverage is pending. Even after they pass, this is not a hardware-backed
+security audit: an Android emulator is not a physical handset, the Windows
+test uses the hosted runner's user profile, and the Linux test uses an
+ephemeral CI keyring. Native database runtime tests on Android and Windows,
+plus a physical-device recovery drill, remain separate release acceptance
+items.
+
+Do not use this prototype with real private journal content.
