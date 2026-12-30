@@ -27,11 +27,10 @@ enum LocalVaultStatus {
 /// recovery envelope contains a wrapped vault key, not journal entries.
 final class LocalVaultController extends ChangeNotifier {
   LocalVaultController({
-    required Future<Directory> Function() supportDirectoryProvider,
-    required SecureKeyValueStore secureKeyValueStore,
+    required this._supportDirectoryProvider,
+    required this._secureKeyValueStore,
     VaultRecoveryService? recoveryService,
-  }) : _supportDirectoryProvider = supportDirectoryProvider,
-       _secureKeyValueStore = secureKeyValueStore,
+  }) :
        _recoveryService = recoveryService ?? VaultRecoveryService();
 
   factory LocalVaultController.production() {
