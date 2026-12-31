@@ -4,6 +4,7 @@ import 'package:dayfold/app/dayfold_app.dart';
 import 'package:dayfold/core/vault/device_vault_key_store.dart';
 import 'package:dayfold/core/vault/local_vault_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late Directory temporaryDirectory;
@@ -36,6 +37,25 @@ void main() {
     expect(find.text('A space that is yours.'), findsOneWidget);
     expect(find.text('Create my vault'), findsOneWidget);
     expect(find.text('Create a recovery passphrase'), findsOneWidget);
+  });
+
+  testWidgets('first-launch setup accepts input and handles button taps', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(DayfoldApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    final Finder fields = find.byType(TextField);
+    expect(fields, findsNWidgets(2));
+
+    await tester.enterText(fields.first, 'short');
+    await tester.tap(find.text('Create my vault'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Use a recovery passphrase of at least 12 characters.'),
+      findsOneWidget,
+    );
   });
 }
 

@@ -18,7 +18,9 @@ class TodayScreen extends StatelessWidget {
       animation: controller,
       builder: (BuildContext context, Widget? child) {
         return switch (controller.status) {
-          LocalVaultStatus.initializing => const _LoadingScreen(),
+          LocalVaultStatus.initializing => _LoadingScreen(
+            step: controller.initializationStep,
+          ),
           LocalVaultStatus.needsSetup => _CreateVaultScreen(
             controller: controller,
           ),
@@ -35,18 +37,32 @@ class TodayScreen extends StatelessWidget {
 }
 
 class _LoadingScreen extends StatelessWidget {
-  const _LoadingScreen();
+  const _LoadingScreen({required this.step});
+
+  final String step;
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            CircularProgressIndicator(),
-            SizedBox(height: 18),
-            Text('Opening your private journal…'),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 18),
+            Text(
+              'Opening your private journal…',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              step,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
