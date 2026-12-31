@@ -37,6 +37,25 @@ void main() {
     expect(find.text('Create my vault'), findsOneWidget);
     expect(find.text('Create a recovery passphrase'), findsOneWidget);
   });
+
+  testWidgets('first-launch setup accepts input and handles button taps', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(DayfoldApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    final Finder fields = find.byType(TextField);
+    expect(fields, findsNWidgets(2));
+
+    await tester.enterText(fields.first, 'short');
+    await tester.tap(find.text('Create my vault'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Use a recovery passphrase of at least 12 characters.'),
+      findsOneWidget,
+    );
+  });
 }
 
 final class _MemorySecureKeyValueStore implements SecureKeyValueStore {
