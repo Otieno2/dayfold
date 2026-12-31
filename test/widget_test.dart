@@ -4,6 +4,7 @@ import 'package:dayfold/app/dayfold_app.dart';
 import 'package:dayfold/core/vault/device_vault_key_store.dart';
 import 'package:dayfold/core/vault/local_vault_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late Directory temporaryDirectory;
