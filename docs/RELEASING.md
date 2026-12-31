@@ -22,7 +22,14 @@ Successful workflow runs upload:
 |---|---|
 | Android | `app-release.apk`, `app-release.aab` |
 | Windows | `Dayfold-Setup-<version>.exe`, `Dayfold-Windows-x64-<version>-portable.zip` |
-| Linux | `dayfold_<version>_amd64.deb`, `dayfold-linux-x64-<version>-portable.tar.gz` |
+| Linux | `dayfold_<version>_<architecture>.deb`, `dayfold-linux-<flutter-architecture>-<version>-portable.tar.gz` |
+
+The Debian package architecture is `amd64` for Flutter `x64` bundles and `arm64` for Flutter `arm64` bundles. Build the release bundle for the target architecture, then pass its path to `distribution/linux/build-deb.sh`:
+
+```bash
+flutter build linux --release
+bash distribution/linux/build-deb.sh build/linux/arm64/release/bundle dist
+```
 
 Development artifacts are retained for 30 days. They are not signed public releases.
 

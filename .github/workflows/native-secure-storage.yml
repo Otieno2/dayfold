@@ -126,3 +126,4 @@ jobs:
           eval "$(dbus-launch --sh-syntax)"
           echo "" | gnome-keyring-daemon --unlock --daemonize --components=secrets
           xvfb-run -a flutter test integration_test/native_secure_storage_test.dart -d linux
+          xvfb-run -a flutter test integration_test/linux_journal_flow_test.dart -d linux

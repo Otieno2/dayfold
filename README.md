@@ -38,15 +38,17 @@ The project has completed the initial technical foundation and is entering **Pha
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security model](docs/SECURITY.md)
 - [Device key storage and native validation](docs/DEVICE_KEY_STORAGE.md)
+- [Local encryption and Linux Secret Service architecture](docs/LOCAL_ENCRYPTION_ARCHITECTURE.md)
+- [Cloud sync implementation plan](docs/plans/CLOUD_SYNC_IMPLEMENTATION_PLAN.md)
 - [Development roadmap](docs/ROADMAP.md)
 - [Build and release process](docs/RELEASING.md)
 
 ## Development
 
-The project uses Flutter and Dart. Install the Flutter SDK that matches the version policy in the project specification. This initial source-only scaffold does not yet commit generated native runner projects. Generate them once from the repository root, using the provisional Android application identifier `io.github.otieno2.dayfold`:
+The project uses Flutter and Dart. Install the Flutter SDK that matches the version policy in the project specification. The Linux runner is checked in; Android and Windows runner projects are generated in CI. To prepare those platforms locally, use the provisional Android application identifier `io.github.otieno2.dayfold`:
 
 ```bash
-flutter create --platforms=android,linux,windows --org io.github.otieno2 --project-name dayfold --no-pub .
+flutter create --platforms=android,windows --org io.github.otieno2 --project-name dayfold --no-pub .
 flutter doctor
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
@@ -54,7 +56,7 @@ flutter analyze
 flutter test
 ```
 
-The application identifier is provisional and must be confirmed before the first public release. Review and commit the generated `android/`, `linux/` and `windows/` directories after generation. Do not use `--overwrite` on an established project.
+The application identifier is provisional and must be confirmed before the first public release. Review generated platform files before committing them. Do not use `--overwrite` on an established project.
 
 Platform build and packaging is automated in GitHub Actions. Successful workflow runs upload the final package files as per-platform artifacts:
 
