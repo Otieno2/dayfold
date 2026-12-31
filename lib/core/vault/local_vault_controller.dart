@@ -89,7 +89,7 @@ final class LocalVaultController extends ChangeNotifier {
           .timeout(
             const Duration(seconds: 15),
             onTimeout: () => throw TimeoutException(
-              'Linux did not return the application storage directory. '
+              'The operating system did not return the application storage directory. '
               'Dayfold could not continue startup.',
             ),
           );
