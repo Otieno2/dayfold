@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -49,6 +50,9 @@ final class LocalVaultController extends ChangeNotifier {
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
+  String _initializationStep = 'Starting Dayfold';
+  String get initializationStep => _initializationStep;
+
   String? _recoveryFilePath;
   String? get recoveryFilePath => _recoveryFilePath;
 
@@ -77,8 +81,19 @@ final class LocalVaultController extends ChangeNotifier {
   Future<void> initialize() async {
     _errorMessage = null;
     _setStatus(LocalVaultStatus.initializing);
+    _setInitializationStep('Finding Dayfold storage');
     try {
-      final Directory supportDirectory = await _supportDirectoryProvider();
+      // A missing or unresponsive platform-channel reply must not leave the
+      // application on an endless loading screen.
+      final Directory supportDirectory = await _supportDirectoryProvider()
+          .timeout(
+            const Duration(seconds: 15),
+            onTimeout: () => throw TimeoutException(
+              'Linux did not return the application storage directory. '
+              'Dayfold could not continue startup.',
+            ),
+          );
+      _setInitializationStep('Preparing the local vault folder');
       _applicationDirectory = Directory(
         '${supportDirectory.path}${Platform.pathSeparator}Dayfold',
       );
@@ -92,20 +107,25 @@ final class LocalVaultController extends ChangeNotifier {
       );
       _createSessionServices();
 
+      _setInitializationStep('Checking for an existing vault');
       if (!await _profileFile!.exists()) {
         _profile = null;
+        _setInitializationStep('Ready for first-time setup');
         _setStatus(LocalVaultStatus.needsSetup);
         return;
       }
 
+      _setInitializationStep('Reading the local vault profile');
       _profile = _LocalVaultProfile.fromJson(
         jsonDecode(await _profileFile!.readAsString()),
       );
 
+      _setInitializationStep('Unlocking this device and opening the journal');
       final bool unlocked = await _databaseSession!.unlockWithDeviceKey(
         vaultId: _profile!.vaultId,
       );
       if (!unlocked) {
+        _setInitializationStep('Vault needs recovery');
         _setStatus(LocalVaultStatus.locked);
         return;
       }
@@ -115,9 +135,12 @@ final class LocalVaultController extends ChangeNotifier {
         return;
       }
 
+      _setInitializationStep('Preparing your journal');
       _openRepository();
+      _setInitializationStep('Ready');
       _setStatus(LocalVaultStatus.ready);
     } catch (error) {
+      _setInitializationStep('Startup stopped');
       _errorMessage = _friendlyError(error);
       _setStatus(LocalVaultStatus.error);
     }
@@ -320,6 +343,11 @@ final class LocalVaultController extends ChangeNotifier {
       await profileFile.delete();
     }
     await pending.rename(profileFile.path);
+  }
+
+  void _setInitializationStep(String step) {
+    _initializationStep = step;
+    notifyListeners();
   }
 
   void _setStatus(LocalVaultStatus status) {
